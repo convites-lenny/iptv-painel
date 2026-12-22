@@ -5426,15 +5426,17 @@ window.IPTVParsers = {
     let waited = 0;
     while (state.busy && waited < 8000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
     if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento. Aguarde alguns segundos e tente novamente.', 'info'); return null; }
+    state.busy = true;
+    try {
     code = String(code || '').trim();
-    if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return; }
+    if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return null; }
     const payload = packData();
+    const chSnapshot = A().db.channels.slice();
     if (!payload.channels.length) { A().toast('Não há canais para publicar.', 'info'); return; }
     if (payload.channels.length > 12000 && !opts.confirmed) {
       const okc = await A().confirmDialog(`Você tem ${fmtNum(payload.channels.length)} canais. Publicar listas muito grandes pode demorar e gerar dezenas de documentos no Firestore. Deseja continuar?`, { confirmText: 'Publicar mesmo assim', danger: false });
       if (!okc) return;
     }
-    state.busy = true;
     const onProgress = opts.onProgress || (() => {});
     try {
       onProgress('Preparando dados...');
@@ -5461,7 +5463,7 @@ window.IPTVParsers = {
       // mantém também a biblioteca de listas no servidor (catálogo compartilhado como lista)
       try {
         if (window.IPTVServer && window.IPTVServer.saveListToServer) {
-          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: A().db.channels.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
         }
       } catch (_) {}
       // 3) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
@@ -5479,6 +5481,7 @@ window.IPTVParsers = {
       state.busy = false;
       refreshCloudUI();
     }
+    } catch (e) { state.busy = false; refreshCloudUI(); throw e; }
   }
 
   // ---------- Baixar / aplicar ----------
