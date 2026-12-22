@@ -5423,7 +5423,9 @@ window.IPTVParsers = {
 
   // ---------- Publicar ----------
   async function publish(code, opts = {}) {
-    if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento.', 'info'); return; }
+    let waited = 0;
+    while (state.busy && waited < 8000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
+    if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento. Aguarde alguns segundos e tente novamente.', 'info'); return null; }
     code = String(code || '').trim();
     if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return; }
     const payload = packData();
