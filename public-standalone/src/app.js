@@ -389,7 +389,8 @@
     if (sourceType === 'upload' && rawContent && rawContent.length < 1500000) source.raw = rawContent;
     source.count = added;
     db.sources.push(source);
-    db.channels.push(...fresh);
+    // push em blocos (evita estourar o limite de argumentos com listas gigantes)
+    for (let i = 0; i < fresh.length; i += 4000) Array.prototype.push.apply(db.channels, fresh.slice(i, i + 4000));
     save();
     return { added, skipped, source, adultSkipped };
   }

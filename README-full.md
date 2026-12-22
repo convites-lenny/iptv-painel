@@ -167,6 +167,34 @@ Para gerar novamente o HTML após editar `public-standalone/src/*`: `node script
 
 ---
 
+### 📱 Player no celular (retrato e paisagem)
+
+- **Layout mobile real** (≤860px): o vídeo fica no topo em 16:9 ocupando a largura, a barra superior vira uma faixa compacta rolável (com o botão **Playlist** fixo à direita), e os controles viram uma grade de botões grandes (44–48px de altura, ≥38px de largura) — play/pause, anterior/próximo, mudo + volume, velocidade, zapping, estatísticas, Document PiP, recarregar, PiP, Cast/TV, compartilhar tela e tela cheia, todos visíveis sem sobrepor nem estourar a tela.
+- **Barra de progresso com área de toque** (24px de altura) e tempos ao lado; funciona no toque.
+- **Playlist em bottom sheet** (gaveta inferior de 78dvh, com alça, botão ✕, busca e backdrop escuro): abre pelo botão Playlist, fecha ao tocar fora, no ✕, na alça ou ao escolher um canal.
+- **Paisagem** (`orientation: landscape` com altura ≤520px): cabeçalho enxuto, vídeo ocupando a altura disponível e os 12 controles em uma única linha; o extra (copiar URL etc.) fica abaixo.
+- **Tela cheia**: controles em overlay na base (auto-ocultam após ~3s sem toque/mouse), `screen.orientation.lock('landscape')` tentado ao entrar em tela cheia no celular e `unlock()` ao sair.
+- **Gestos**: duplo toque no vídeo = play/pause; arrastar na horizontal = avançar/voltar (VOD); arrastar na vertical (lado direito) = volume, com feedback por toast.
+- **Safe areas / viewport**: `100dvh`, `env(safe-area-inset-*)` em topbar, conteúdo, sidebar, toasts, controles e bottom sheet; `overflow-x: hidden` e grids `minmax(0,1fr)` para nunca haver rolagem horizontal (testado em 390×844, 360×800 e 844×390).
+- **Painel no celular**: grids viram 1 coluna, filtros e selects quebram em linhas, tabelas rolam dentro do próprio contêiner, botão de busca no topo (lupa) abre a busca global.
+
+### 🧩 Causa raiz e correções de "lista grande não carrega por completo"
+
+Problemas encontrados e corrigidos no caminho de publicação/leitura em nuvem e importação:
+
+1. **Partes do Firestore medidas em caracteres, não em bytes** — partes de 650.000 caracteres podiam passar de 1 MiB em UTF-8 com acentos/emoji e o Firestore rejeitava (HTTP 400), interrompendo a publicação. Agora as partes são cortadas por **bytes UTF-8** (700.000 bytes, sem partir caracteres) e há margem para os metadados do documento.
+2. **Limite de 80 partes (~52 MB)** — ampliado para **300 partes** (~200 MB) em `cloud.js` e `serverlists.js`.
+3. **Aviso bloqueante acima de 12.000 canais** — o `confirm()` modal interrompia a publicação automática de listas grandes; removido (o progresso aparece no próprio botão e nos toasts).
+4. **Compactação** — o payload (catálogo e listas do servidor) é comprimido com **gzip + base64** via `CompressionStream` quando o navegador suporta (fallback para JSON cru com `enc: 'raw'`; leitura compatível com partes antigas). Em 75 mil canais o catálogo caiu para **2 partes** (~1,16 MB) e 100 mil canais para **3 partes**; o download/decodificação é feito em paralelo (4 por vez).
+5. **Bug de leitura das partes** — `mapLimit` recebia um número em vez de um array, devolvendo partes vazias ("catálogo corrompido"); corrigido em `cloud.js` e `serverlists.js`.
+6. **Pull e load sequenciais com timeout curto** — agora as partes são baixadas em paralelo com retry/backoff (HTTP 429/5xx) e mensagem clara quando uma parte falta ("Parte 2 de 2 ... não encontrada") — nunca truncamento silencioso.
+7. **Recarregar sem rebaixar tudo** — cada lista do servidor guarda assinatura (`updatedAt|partes|canais`) no navegador; se nada mudou e a fonte existe, o visitante não baixa de novo. O catálogo compartilhado também usa a chave aplicada.
+8. **`addItemsAsSource` com spread** — `db.channels.push(...fresh)` estourava a pilha com ~70 mil itens (JSON/backup grandes); agora o push é em blocos de 4.000.
+9. **`detectFormat` com cabeçalho `#PLAYLISTV`** — listas M3U com cabeçalho próprio antes do primeiro `#EXTINF` eram tratadas como TXT (perdiam nomes/grupos); agora são reconhecidas como M3U.
+10. **Cota diária do Firestore (429)** — mensagem específica orientando aguardar a virada do dia (horário do Pacífico) ou ativar billing; o retry não insiste em 429 para não piorar.
+
+**Medido (Chromium headless, Firestore simulado com limite real de 1 MiB/doc):** 75.000 canais importados em ~1,0 s, persistidos no IndexedDB, publicados em 2 partes gzip (700 KB + 463 KB), visitante em outro contexto recebe os 75.000 em ~2,3 s; 100.000 canais (22,9 MB, acentos, 80 séries × 125 episódios) importados em ~2,3 s, salvos no servidor em 3 partes (~1,5 s) e relidos com 100.000 itens; visitante com 75k + 100k = 175.843 canais em ~3,9 s, reload mantendo a contagem exata; exclusão remove doc, partes e índice.
+
 ## 🎬 Séries estilo Netflix (série → temporada → episódios)
 
 A aba **Séries** (e a fileira de capas na Home) agrupa automaticamente episódios soltos da sua lista:

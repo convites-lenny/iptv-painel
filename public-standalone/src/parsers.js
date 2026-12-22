@@ -40,7 +40,8 @@ function detectFormat(content, hint) {
   if (/^[\[{]/.test(c)) {
     try { JSON.parse(c); return 'json'; } catch (_) { /* continua */ }
   }
-  if (/^#EXTM3U/i.test(c)) return 'm3u';
+  // Listas M3U com cabeçalho próprio antes do primeiro #EXTINF (ex.: #PLAYLISTV, títulos)
+  if (/^#EXTM3U/mi.test(c) || /^#EXTINF/mi.test(c)) return 'm3u';
   // W3U costuma vir sem #EXTM3U, com linhas "#EXTINF:0,..."
   if (/^#EXTINF/i.test(c)) return 'w3u';
   return 'txt';

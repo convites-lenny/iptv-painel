@@ -753,6 +753,150 @@ body.tv-mode .home-card:focus-visible, body.tv-mode .btn:focus-visible, body.tv-
 .serie-ep.fav .serie-ep-num { border-color: rgba(255, 201, 77, .6); color: #ffd980; }
 @media (max-width: 600px) { .serie-hero { padding: 16px; } .serie-hero-art { width: 110px; height: 110px; } .serie-hero-info h2 { font-size: 22px; } .serie-ep-play { padding: 6px 9px; } .serie-ep-play span { display: none; } }
 
+/* ---------- Lenny TV — Mobile / responsivo (Player, painel, safe areas) ---------- */
+html, body { min-height: 100%; }
+body { min-height: 100dvh; overflow-x: hidden; }
+.app { min-height: 100dvh; }
+.pv-sheet-backdrop { display: none; }
+.pv-sheet-handle { display: none; }
+.mobile-search-btn { display: none; }
+
+@media (max-width: 860px) {
+  .topbar { height: 58px; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); gap: 8px; }
+  .topbar > div:not(.topbar-search):not(.topbar-spacer):not(.topbar-actions) { min-width: 0; flex: 1 1 0; overflow: hidden; }
+  .topbar-spacer { display: none; }
+  .topbar-actions { flex: 0 0 auto; }
+  .topbar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  .mobile-search-btn { display: inline-grid; }
+  .topbar-search.mobile-show { top: 60px; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+  .content { padding: 12px max(12px, env(safe-area-inset-right)) calc(42px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .sidebar { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .foot-legal { font-size: 10.5px; }
+
+  .cloud-banner { padding: 0 max(10px, env(safe-area-inset-left)); }
+  .cloud-banner-inner { padding: 8px 10px; gap: 6px; }
+  .cloud-banner-inner .cloud-txt strong { font-size: 12.5px; }
+  .cloud-banner-inner .small { font-size: 11px; }
+  .cloud-banner-inner .btn { padding: 5px 9px; font-size: 11.5px; min-height: 34px; }
+
+  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr) !important; }
+  .card { min-width: 0; }
+  .source-card .head > div, .source-card .foot { min-width: 0; }
+  .source-card .meta.mono { max-width: 100%; }
+  .filters-row { gap: 6px; }
+  .filters-row .search-wrap { flex: 1 1 100%; max-width: none; }
+  .filters-row .select { flex: 1 1 44%; min-width: 0; }
+  .toolbar .select { flex: 1 1 44%; }
+  .pagination { flex-wrap: wrap; }
+  .modal-backdrop { padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); }
+  .modal-foot { flex-wrap: wrap; }
+  .toasts { right: 10px; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: none; }
+
+  /* ---------- Player mobile ---------- */
+  .player-page { gap: 8px; }
+  .player-top { padding: 6px 8px; border-radius: 12px; }
+  .player-top-row { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .player-top-row::-webkit-scrollbar { display: none; }
+  .player-top-row > * { flex: 0 0 auto; }
+  .player-top-row .btn { padding: 8px 10px; font-size: 12.5px; min-height: 40px; }
+  .player-top-row .select { min-width: 140px; max-width: 170px; padding: 7px 26px 7px 9px; font-size: 12.5px; min-height: 40px; }
+  .pv-view-label { display: none; }
+  .pv-drawer-btn { position: sticky; right: 0; z-index: 3; background: linear-gradient(135deg, var(--primary), var(--primary-2)); border-color: transparent; color: #fff; font-weight: 700; box-shadow: -8px 0 12px rgba(18, 10, 19, .9); }
+  .pv-drawer-btn:hover { filter: brightness(1.08); }
+
+  .pv-stage { aspect-ratio: 16 / 9; border-radius: 12px; touch-action: none; }
+  .pv-titlebar { padding: 8px 10px; }
+  .pv-now-title { font-size: 13px; max-width: 62%; }
+  .pv-now-sub { font-size: 10.5px; }
+  .pv-live-badge { font-size: 10px; padding: 2px 7px; }
+  .pv-overlay { padding: 14px; gap: 8px; }
+  .pv-overlay h3 { font-size: 15px; }
+  .pv-overlay .pv-big-ico { font-size: 30px; }
+  .pv-overlay .btn { min-height: 40px; }
+  .pv-unmute { bottom: 8px; right: 8px; font-size: 11px; padding: 6px 10px; }
+  .pv-stats-panel { top: 38px; right: 8px; font-size: 11px; min-width: 170px; max-width: calc(100% - 16px); }
+
+  .pv-controls { padding: 6px 8px 10px; gap: 4px; border-radius: 12px; }
+  .pv-progress-row { gap: 8px; }
+  .pv-progress-row .pv-time { font-size: 11.5px; min-width: 38px; }
+  .pv-seek { height: 24px; }
+  .pv-btns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+  .pv-btns .pv-spacer { display: none; }
+  .pv-btn { width: 100%; height: 44px; border-radius: 10px; background: rgba(255, 255, 255, .05); border-color: var(--border); }
+  .pv-btn svg { width: 20px; height: 20px; }
+  .pv-btn-main { width: 100%; height: 48px; border-radius: 12px; grid-column: span 2; }
+  .pv-btn-main svg { width: 22px; height: 22px; }
+  .pv-vol { grid-column: span 2; gap: 4px; }
+  .pv-vol .pv-btn { width: 44px; flex: 0 0 44px; }
+  .pv-vol input[type=range] { flex: 1; width: auto; min-width: 0; height: 28px; }
+  .pv-rate { width: 100% !important; min-width: 0 !important; height: 44px; padding: 6px 22px 6px 8px !important; font-size: 13px; }
+  .pv-subs { grid-column: span 2; width: 100% !important; min-width: 0 !important; height: 44px; padding: 6px 22px 6px 8px !important; }
+  .pv-extra { gap: 6px; }
+  .pv-extra .btn { flex: 1 1 auto; min-height: 42px; font-size: 12.5px; justify-content: center; }
+  .pv-opts-warn { flex-basis: 100%; }
+  .pv-tvguide { padding: 10px 12px; }
+  .pv-tvguide .tv-cols { grid-template-columns: 1fr; }
+  .pv-screen-wrap video { max-height: 180px; }
+
+  /* gaveta da playlist vira bottom sheet */
+  .player-side {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 78dvh; max-height: 78dvh;
+    border-radius: 18px 18px 0 0; border-left: none; border-right: none; border-bottom: none;
+    transform: translateY(105%); transition: transform .25s ease; z-index: 92;
+    padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, .55);
+  }
+  .player-side.open { transform: translateY(0); }
+  .pv-sheet-handle { display: block; width: 44px; height: 5px; border-radius: 5px; background: var(--border-2); margin: 2px auto 8px; flex-shrink: 0; cursor: pointer; }
+  .pv-side-close { display: inline-grid; width: 40px; height: 40px; }
+  .pv-sheet-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 90; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .pv-sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .pv-side-head .input { min-height: 42px; }
+  .pv-side-opts .btn { min-height: 38px; }
+  .pv-tvguide summary { font-size: 13px; }
+}
+
+/* ---------- Celular em paisagem (altura pequena) ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topbar { height: 46px; padding-top: 2px; padding-bottom: 2px; }
+  .topbar h1 { font-size: 15px; }
+  .topbar .sub { display: none; }
+  .content { padding-top: 6px; padding-bottom: 20px; }
+  .cloud-banner { display: none; }
+  .player-top { padding: 4px 6px; }
+  .player-top-row .btn { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+  .player-top-row .select { min-height: 34px; }
+  .player-main { gap: 6px; }
+  .pv-stage { aspect-ratio: auto; height: calc(100dvh - 196px); min-height: 140px; border-radius: 10px; }
+  .pv-controls { padding: 4px 8px 6px; }
+  .pv-btns { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .pv-btn-main { grid-column: span 1; height: 38px; }
+  .pv-btn { height: 38px; }
+  .pv-vol { grid-column: span 2; }
+  .pv-rate { grid-column: span 1; height: 38px; font-size: 11.5px; padding: 4px 18px 4px 6px !important; }
+  .pv-extra .btn { min-height: 34px; }
+  .player-side { height: 88dvh; max-height: 88dvh; }
+}
+
+/* ---------- Tela cheia: controles em overlay (auto-ocultam) ---------- */
+.pv-fs:fullscreen { position: relative; }
+.pv-fs:fullscreen .pv-stage { height: 100vh; height: 100dvh; }
+.pv-fs:fullscreen .pv-controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 9;
+  background: linear-gradient(0deg, rgba(8, 4, 10, .94) 0%, rgba(8, 4, 10, .55) 65%, transparent 100%);
+  border: none; border-radius: 0; padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.pv-fs:fullscreen .pv-now-title { max-width: 60%; }
+.pv-fs:fullscreen .pv-btns { display: flex; flex-wrap: wrap; grid-template-columns: none; }
+.pv-fs:fullscreen .pv-btn { width: 40px; height: 38px; }
+.pv-fs:fullscreen .pv-btn-main { width: 48px; height: 42px; }
+.pv-fs:fullscreen .pv-rate { width: auto !important; min-width: 66px !important; height: 36px; }
+.pv-fs:fullscreen .pv-vol { display: flex; grid-column: auto; }
+.pv-fs:fullscreen .pv-vol input[type=range] { width: 90px; }
+.pv-fs:fullscreen .pv-spacer { display: block; flex: 1; }
+
 </style>
 </head>
 <body>
@@ -835,6 +979,7 @@ body.tv-mode .home-card:focus-visible, body.tv-mode .btn:focus-visible, body.tv-
       </div>
       <div class="topbar-spacer"></div>
       <div class="topbar-actions">
+        <button class="icon-btn mobile-search-btn" id="mobileSearchBtn" title="Buscar" aria-label="Buscar">🔍</button>
         <button class="icon-btn" id="tvModeBtn" title="Modo TV (interface para 10 pés)" aria-label="Modo TV">📺</button>
         <button class="profile-chip" id="profileChip" title="Perfis de usuário" aria-label="Perfis de usuário"><span class="pav">🧑</span><span class="hide-mobile">Adulto</span></button>
       </div>
@@ -1237,7 +1382,8 @@ function detectFormat(content, hint) {
   if (/^[\[{]/.test(c)) {
     try { JSON.parse(c); return 'json'; } catch (_) { /* continua */ }
   }
-  if (/^#EXTM3U/i.test(c)) return 'm3u';
+  // Listas M3U com cabeçalho próprio antes do primeiro #EXTINF (ex.: #PLAYLISTV, títulos)
+  if (/^#EXTM3U/mi.test(c) || /^#EXTINF/mi.test(c)) return 'm3u';
   // W3U costuma vir sem #EXTM3U, com linhas "#EXTINF:0,..."
   if (/^#EXTINF/i.test(c)) return 'w3u';
   return 'txt';
@@ -2055,7 +2201,8 @@ window.IPTVParsers = {
     if (sourceType === 'upload' && rawContent && rawContent.length < 1500000) source.raw = rawContent;
     source.count = added;
     db.sources.push(source);
-    db.channels.push(...fresh);
+    // push em blocos (evita estourar o limite de argumentos com listas gigantes)
+    for (let i = 0; i < fresh.length; i += 4000) Array.prototype.push.apply(db.channels, fresh.slice(i, i + 4000));
     save();
     return { added, skipped, source, adultSkipped };
   }
@@ -3953,6 +4100,7 @@ window.IPTVParsers = {
     resumePos: 0,
     rows: [],
     viewCache: null,
+    sortedCache: null,
     prevChannelId: null,
     mini: null,
     docPip: null,
@@ -4030,16 +4178,25 @@ window.IPTVParsers = {
     const p = playerSettings();
     const q = A1.normText(S.search.trim());
     const base = getViewChannels().channels;
-    const list = [];
-    for (let i = 0; i < base.length; i++) {
-      const c = base[i];
-      if (!profileAllows(c, p)) continue;
-      if (c.type === 'adult' && !p.showAdult) continue;
-      if (S.favOnly && !c.favorite) continue;
-      if (q && !A1.searchKey(c).includes(q)) continue;
-      list.push(c);
+    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0);
+    let sorted;
+    if (S.sortedCache && S.sortedCache.key === viewKey) {
+      sorted = S.sortedCache.list;
+    } else {
+      sorted = [];
+      for (let i = 0; i < base.length; i++) {
+        const c = base[i];
+        if (!profileAllows(c, p)) continue;
+        if (c.type === 'adult' && !p.showAdult) continue;
+        if (S.favOnly && !c.favorite) continue;
+        sorted.push(c);
+      }
+      sorted.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
+      S.sortedCache = { key: viewKey, list: sorted };
     }
-    list.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
+    if (!q) return sorted.slice();
+    const list = [];
+    for (let i = 0; i < sorted.length; i++) if (A1.searchKey(sorted[i]).includes(q)) list.push(sorted[i]);
     return list;
   }
   function groupChannels(list) {
@@ -4472,17 +4629,32 @@ window.IPTVParsers = {
     if (!isFinite(v.duration) || !v.duration) return;
     v.currentTime = Math.min(v.duration - 0.5, Math.max(0, v.currentTime + sec));
   }
+  function lockLandscapeIfMobile() {
+    try {
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const small = Math.min(window.innerWidth, window.innerHeight) < 900;
+      if ((coarse || small) && screen.orientation && typeof screen.orientation.lock === 'function') {
+        const pr = screen.orientation.lock('landscape');
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (_) {}
+  }
+  function unlockOrientation() {
+    try { if (screen.orientation && typeof screen.orientation.unlock === 'function') screen.orientation.unlock(); } catch (_) {}
+  }
   function toggleFullscreen() {
     const wrap = $('#pvFs');
     if (!wrap) return;
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+        unlockOrientation();
       } else {
         const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
         if (req) {
           const p = req.call(wrap);
           if (p && p.catch) p.catch(() => A().toast('Não foi possível entrar em tela cheia neste navegador.', 'err'));
+          lockLandscapeIfMobile();
         } else A().toast('Tela cheia não suportada neste navegador.', 'err');
       }
     } catch (_) { A().toast('Tela cheia não disponível aqui.', 'err'); }
@@ -4718,7 +4890,8 @@ window.IPTVParsers = {
     sel.innerHTML = `<option value="">Abrir playlist salva (${pls.length})...</option>` + pls.map((p) => `<option value="pl:${esc(p.id)}">${esc(p.name)}</option>`).join('') + `<option value="src:all">Todos os canais (${fmtNum(A().db.channels.length)})</option>`;
     sel.value = '';
   }
-  function closeDrawer() { S.drawerOpen = false; const s = $('#pvSide'); if (s) s.classList.remove('open'); }
+  function closeDrawer() { S.drawerOpen = false; const s = $('#pvSide'); if (s) s.classList.remove('open'); const b = $('#pvSheetBackdrop'); if (b) b.classList.remove('show'); }
+  function openDrawer() { S.drawerOpen = true; const s = $('#pvSide'); if (s) s.classList.add('open'); const b = $('#pvSheetBackdrop'); if (b) b.classList.add('show'); }
 
   // ---------- Montagem ----------
   function mount(view) {
@@ -4837,7 +5010,9 @@ window.IPTVParsers = {
             </details>
           </div>
 
+          <div class="pv-sheet-backdrop" id="pvSheetBackdrop"></div>
           <aside class="player-side card" id="pvSide" aria-label="Lista de canais do player">
+            <div class="pv-sheet-handle" id="pvSheetHandle" aria-hidden="true"></div>
             <div class="pv-side-head">
               <div class="search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -4938,8 +5113,10 @@ window.IPTVParsers = {
     };
     $('#pvTvGuideBtn').onclick = () => { const d = $('#pvTvGuide'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
     $('#pvHelpBtn').onclick = openHelpModal;
-    $('#pvDrawerBtn').onclick = () => { const s = $('#pvSide'); S.drawerOpen = !s.classList.contains('open'); s.classList.toggle('open', S.drawerOpen); };
+    $('#pvDrawerBtn').onclick = () => { const s = $('#pvSide'); if (s.classList.contains('open')) closeDrawer(); else openDrawer(); };
     $('#pvSideClose').onclick = closeDrawer;
+    const sheetBd = $('#pvSheetBackdrop'); if (sheetBd) sheetBd.onclick = closeDrawer;
+    const sheetHandle = $('#pvSheetHandle'); if (sheetHandle) sheetHandle.onclick = closeDrawer;
 
     // lista lateral (delegação)
     const groupsBox = $('#pvGroups');
@@ -5042,6 +5219,45 @@ window.IPTVParsers = {
     v.addEventListener('volumechange', syncVolumeUI);
     if (v.remote && v.remote.addEventListener) {
       try { v.remote.addEventListener('connect', updateCastUI); v.remote.addEventListener('disconnect', updateCastUI); } catch (_) {}
+    }
+
+    // gestos de toque: duplo toque = play/pause, arrastar horizontal = seek, vertical (lado direito) = volume
+    const stageEl = $('#pvStage');
+    if (stageEl) {
+      let ts = null;
+      const isControl = (t) => !!(t && t.closest && t.closest('button, a, input, select, .pv-overlay, .pv-unmute'));
+      stageEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || isControl(e.target)) { ts = null; return; }
+        const t = e.touches[0];
+        ts = { x: t.clientX, y: t.clientY, t: Date.now(), moved: false, mode: null };
+      }, { passive: true });
+      stageEl.addEventListener('touchmove', (e) => {
+        if (!ts || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - ts.x, dy = t.clientY - ts.y;
+        if (!ts.moved && Math.max(Math.abs(dx), Math.abs(dy)) > 14) { ts.moved = true; ts.mode = Math.abs(dx) > Math.abs(dy) ? 'seek' : 'vol'; }
+        if (ts.moved) { try { e.preventDefault(); } catch (_) {} }
+      }, { passive: false });
+      stageEl.addEventListener('touchend', (e) => {
+        if (!ts) return;
+        const t = (e.changedTouches && e.changedTouches[0]) || null;
+        const dx = t ? t.clientX - ts.x : 0, dy = t ? t.clientY - ts.y : 0;
+        const dt = Date.now() - ts.t;
+        if (!ts.moved && dt < 350) {
+          // duplo toque = play/pause
+          const now = Date.now();
+          if (S.lastTap && now - S.lastTap < 320) { S.lastTap = 0; togglePlay(); }
+          else S.lastTap = now;
+        } else if (ts.moved) {
+          if (ts.mode === 'seek' && Math.abs(dx) > 40) { seekBy((dx > 0 ? 1 : -1) * Math.min(60, Math.round(Math.abs(dx) / 6) * 5)); }
+          else if (ts.mode === 'vol' && Math.abs(dy) > 40) {
+            const v = $('#pvVideo');
+            if (v) { const cur = v.muted ? 0 : v.volume; const next = Math.min(1, Math.max(0, cur + (dy < 0 ? 0.1 : -0.1))); setVolume(next); A1.toast(next === 0 ? 'Volume: mudo' : 'Volume: ' + Math.round(next * 100) + '%', 'info', 900); }
+          }
+        }
+        ts = null;
+      }, { passive: true });
+      stageEl.addEventListener('touchcancel', () => { ts = null; }, { passive: true });
     }
 
     // arrastar e soltar arquivo
@@ -5322,10 +5538,12 @@ window.IPTVParsers = {
       stopPlayback();
       if (v) { try { v.removeAttribute('src'); v.load(); } catch (_) {} }
     }
+    closeDrawer();
     S.currentId = null;
     S.pendingAutoPlay = false;
     S.rows = [];
     S.viewCache = null;
+    S.sortedCache = null;
   }
 
   function openChannel(id) {
@@ -5391,8 +5609,92 @@ window.IPTVParsers = {
   const BANNER_DISMISSED_KEY = 'iptv-panel-cloud-banner-dismissed-v1';
   const CLOUD_SOURCE_ID = 'cloud-shared';
   const CLOUD_SOURCE_NAME = 'Catálogo compartilhado (nuvem)';
-  const CHUNK_CHARS = 650000; // ~650 KB por documento (limite Firestore: 1 MiB)
-  const MAX_PARTS = 80;
+  // Firestore limita cada documento a 1 MiB. Compactamos (gzip+base64 quando suportado) e
+  // dividimos por BYTES (não por caracteres, para não estourar com acentos/emoji).
+  const CHUNK_BYTES = 700000; // ~684 KB de payload por documento (margem para metadados)
+  const MAX_PARTS = 300;      // ~200 MB compactados — cobre listas de 100k+ canais com folga
+  const MAX_CHARS_LEGACY = 650000;
+
+  // ---------- Compactação / partes (compartilhado com serverlists.js) ----------
+  const hasCompression = (() => { try { return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'; } catch (_) { return false; } })();
+  function bytesToB64(bytes) {
+    let s = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(s);
+  }
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function gzipBytes(bytes) {
+    const cs = new CompressionStream('gzip');
+    const stream = new Blob([bytes]).stream().pipeThrough(cs);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function gunzipBytes(bytes) {
+    const ds = new DecompressionStream('gzip');
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  /** Codifica um objeto em string (gzip+base64 quando suportado) e devolve { enc, data }. */
+  async function encodePayload(obj) {
+    const json = JSON.stringify(obj);
+    if (hasCompression) {
+      try {
+        const gz = await gzipBytes(new TextEncoder().encode(json));
+        const b64 = bytesToB64(gz);
+        if (b64.length < json.length * 0.95) return { enc: 'gz', data: 'gz:' + b64 };
+      } catch (_) { /* fallback raw */ }
+    }
+    return { enc: 'raw', data: json };
+  }
+  async function decodePayload(enc, data) {
+    const str = String(data || '');
+    if (enc === 'gz' || str.startsWith('gz:')) {
+      const bytes = b64ToBytes(str.startsWith('gz:') ? str.slice(3) : str);
+      const raw = await gunzipBytes(bytes);
+      return JSON.parse(new TextDecoder('utf-8').decode(raw));
+    }
+    return JSON.parse(str);
+  }
+  /** Divide uma string em partes de no máximo maxBytes bytes UTF-8 (sem cortar caracteres). */
+  function chunkStringBytes(str, maxBytes = CHUNK_BYTES) {
+    if (str.length <= maxBytes) return [str];
+    const enc = new TextEncoder();
+    const bytes = enc.encode(str);
+    if (bytes.length <= maxBytes) return [str];
+    const dec = new TextDecoder('utf-8');
+    const parts = [];
+    let start = 0;
+    while (start < bytes.length) {
+      let end = Math.min(bytes.length, start + maxBytes);
+      // recua até um limite de caractere UTF-8 (byte de continuação 10xxxxxx)
+      while (end < bytes.length && (bytes[end] & 0xc0) === 0x80) end--;
+      if (end <= start) end = Math.min(bytes.length, start + maxBytes);
+      parts.push(dec.decode(bytes.subarray(start, end)));
+      start = end;
+    }
+    return parts;
+  }
+  async function mapLimit(items, limit, fn) {
+    const out = new Array(items.length);
+    let idx = 0;
+    const worker = async () => {
+      while (true) {
+        const i = idx++;
+        if (i >= items.length) return;
+        out[i] = await fn(items[i], i);
+      }
+    };
+    const workers = [];
+    for (let k = 0; k < Math.min(limit, items.length); k++) workers.push(worker());
+    await Promise.all(workers);
+    return out;
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const A = () => window.IPTVApp;
   const esc = (s) => A().esc(s);
@@ -5408,17 +5710,38 @@ window.IPTVParsers = {
 
   function docUrl(id, coll) { return `${DOCS_BASE}/${coll || SHARED_PATH}/${encodeURIComponent(id)}?key=${encodeURIComponent(CFG.apiKey)}`; }
 
-  async function fsGet(id, timeoutMs = 5000, coll = SHARED_PATH) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(docUrl(id, coll), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
-      if (res.status === 404) return null;
-      if (res.status === 403) throw new Error('Acesso negado pelas regras do Firestore (403).');
-      if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
-      const j = await res.json();
-      return decodeDoc(j);
-    } finally { clearTimeout(timer); }
+  function httpErrMsg(status, bodyText) {
+    if (status === 429) return 'Firestore HTTP 429 — cota diária gratuita do Firestore atingida. Tente novamente após a virada do dia (horário do Pacífico) ou ative o billing no projeto.';
+    let detail = '';
+    try { const j = JSON.parse(bodyText); if (j.error && j.error.message) detail = j.error.message; } catch (_) {}
+    return 'Firestore HTTP ' + status + (detail ? ' — ' + detail : '');
+  }
+  async function fsGet(id, timeoutMs = 8000, coll = SHARED_PATH, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(docUrl(id, coll), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+        if (res.status === 404) return null;
+        if (res.status === 403) throw new Error('Acesso negado pelas regras do Firestore (403).');
+        if (res.status === 429 || res.status === 500 || res.status === 503) {
+          const txt = await res.text().catch(() => '');
+          lastErr = new Error(httpErrMsg(res.status, txt));
+          if (attempt < retries) { await sleep(600 * (attempt + 1)); continue; }
+          throw lastErr;
+        }
+        if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+        return decodeDoc(await res.json());
+      } catch (e) {
+        if (e && e.name === 'AbortError') { lastErr = new Error('Tempo esgotado ao ler do Firestore (' + id + ').'); if (attempt < retries) continue; throw lastErr; }
+        if (e && e.code === 'DENIED') throw e;
+        lastErr = e;
+        if (attempt < retries && (!e.message || /HTTP 5|rede|fetch|network/i.test(e.message))) { await sleep(600 * (attempt + 1)); continue; }
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr || new Error('Falha ao ler do Firestore.');
   }
   function decodeDoc(j) {
     if (!j || !j.fields) return null;
@@ -5445,19 +5768,44 @@ window.IPTVParsers = {
     }
     return { fields };
   }
-  async function fsPatch(id, obj, coll = SHARED_PATH) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
-      if (res.status === 403) { const e = new Error('Código de administrador inválido ou sem permissão de publicação.'); e.code = 'DENIED'; throw e; }
-      if (!res.ok) {
-        let msg = 'Firestore HTTP ' + res.status;
-        try { const j = await res.json(); if (j.error && j.error.message) msg += ' — ' + j.error.message; } catch (_) {}
-        throw new Error(msg);
-      }
-      return res.json();
-    } finally { clearTimeout(timer); }
+  async function fsPatch(id, obj, coll = SHARED_PATH, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
+        if (res.status === 403) { const e = new Error('Código de administrador inválido ou sem permissão de publicação.'); e.code = 'DENIED'; throw e; }
+        if (res.status === 429 || res.status === 500 || res.status === 503) {
+          const txt = await res.text().catch(() => '');
+          lastErr = new Error(httpErrMsg(res.status, txt));
+          if (attempt < retries) { await sleep(700 * (attempt + 1)); continue; }
+          throw lastErr;
+        }
+        if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+        return res.json();
+      } catch (e) {
+        if (e && e.name === 'AbortError') { lastErr = new Error('Tempo esgotado ao gravar no Firestore (' + id + ').'); if (attempt < retries) continue; throw lastErr; }
+        if (e && e.code === 'DENIED') throw e;
+        lastErr = e;
+        if (attempt < retries && (!e.message || /HTTP 5|rede|fetch|network/i.test(e.message))) { await sleep(700 * (attempt + 1)); continue; }
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr || new Error('Falha ao gravar no Firestore.');
+  }
+  /** Apaga um doc: marca com adminCode (update permitido) e em seguida faz DELETE (permitido pela regra). */
+  async function deleteDoc(id, code, coll = SHARED_PATH) {
+    if (!code) { const e = new Error('Informe o código de administrador.'); e.code = 'NOCODE'; throw e; }
+    const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc({ adminCode: code })) });
+    if (res.status === 404) return false;
+    if (res.status === 403) { const e = new Error('Código de administrador inválido.'); e.code = 'DENIED'; throw e; }
+    if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+    const del = await fetch(docUrl(id, coll), { method: 'DELETE' });
+    if (del.status === 404) return true;
+    if (del.status === 403) { const e = new Error('Sem permissão para apagar.'); e.code = 'DENIED'; throw e; }
+    if (!del.ok) throw new Error(httpErrMsg(del.status, await del.text().catch(() => '')));
+    return true;
   }
   /** Grava com o código de admin e imediatamente remove o campo adminCode (nunca fica legível). */
   async function fsWrite(id, data, code, coll) {
@@ -5501,80 +5849,89 @@ window.IPTVParsers = {
   // ---------- Publicar ----------
   async function publish(code, opts = {}) {
     let waited = 0;
-    while (state.busy && waited < 8000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
+    while (state.busy && waited < 20000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
     if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento. Aguarde alguns segundos e tente novamente.', 'info'); return null; }
     state.busy = true;
     try {
-    code = String(code || '').trim();
-    if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return null; }
-    const payload = packData();
-    const chSnapshot = A().db.channels.slice();
-    if (!payload.channels.length) { A().toast('Não há canais para publicar.', 'info'); return; }
-    if (payload.channels.length > 12000 && !opts.confirmed) {
-      const okc = await A().confirmDialog(`Você tem ${fmtNum(payload.channels.length)} canais. Publicar listas muito grandes pode demorar e gerar dezenas de documentos no Firestore. Deseja continuar?`, { confirmText: 'Publicar mesmo assim', danger: false });
-      if (!okc) return;
-    }
-    const onProgress = opts.onProgress || (() => {});
-    try {
-      onProgress('Preparando dados...');
-      const json = JSON.stringify(payload);
-      const parts = [];
-      for (let i = 0; i < json.length; i += CHUNK_CHARS) parts.push(json.slice(i, i + CHUNK_CHARS));
-      if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para publicação (${parts.length} partes; máximo ${MAX_PARTS}). Remova canais ou publique uma lista menor.`);
-      const updatedAt = payload.publishedAt;
-      // 1) partes do catálogo
-      for (let i = 0; i < parts.length; i++) {
-        onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
-        await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, payload: parts[i], updatedAt, author: payload.author }, code);
+      code = String(code || '').trim();
+      if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return null; }
+      const payload = packData();
+      const chSnapshot = A().db.channels.slice();
+      if (!payload.channels.length) { A().toast('Não há canais para publicar.', 'info'); return null; }
+      const onProgress = opts.onProgress || (() => {});
+      try {
+        onProgress(`Compactando ${fmtNum(payload.channels.length)} canais...`);
+        const encoded = await encodePayload(payload);
+        const parts = chunkStringBytes(encoded.data, CHUNK_BYTES);
+        if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para publicação (${parts.length} partes; máximo ${MAX_PARTS}). Remova canais ou publique uma lista menor.`);
+        const updatedAt = payload.publishedAt;
+        // 1) partes do catálogo (em paralelo moderado para não estourar cota/limites)
+        let done = 0;
+        await mapLimit(parts.map((_, i) => i), 4, async (i) => {
+          onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
+          await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt, author: payload.author }, code);
+          done++;
+          onProgress(`Publicando catálogo... ${done} de ${parts.length} partes`);
+        });
+        // remove partes antigas de uma versão maior (best-effort)
+        try {
+          const prev = await fsGet('meta', 5000).catch(() => null);
+          const prevParts = prev ? (Number(prev.parts) || 0) : 0;
+          for (let i = parts.length; i < prevParts; i++) {
+            try { await deleteDoc('catalog_part_' + i, code); } catch (_) {}
+          }
+        } catch (_) {}
+        // 2) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
+        if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+          onProgress('Salvando lista no servidor...');
+          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+        }
+        // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
+        onProgress('Publicando metadados...');
+        const meta = {
+          kind: 'meta', app: 'iptv-painel-standalone', version: 2, updatedAt, author: payload.author,
+          parts: parts.length, enc: encoded.enc, totalChannels: payload.channels.length,
+          totalSources: payload.sources.length, totalPlaylists: payload.playlists.length,
+          groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
+          payloadBytes: encoded.data.length,
+        };
+        await fsWrite('meta', meta, code);
+        state.meta = meta;
+        setAdminCode(code);
+        setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
+        state.lastCheck = new Date().toISOString();
+        A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s).`, 'ok', 5000);
+        hideBanner();
+        return meta;
+      } catch (e) {
+        A().toast('Falha ao publicar: ' + (e.message || e), 'err', 8000);
+        throw e;
+      } finally {
+        state.busy = false;
+        refreshCloudUI();
       }
-      // 2) metadados (por último, para os visitantes só verem versão completa)
-      onProgress('Publicando metadados...');
-      const meta = {
-        kind: 'meta', app: 'iptv-painel-standalone', version: 1, updatedAt, author: payload.author,
-        parts: parts.length, totalChannels: payload.channels.length,
-        totalSources: payload.sources.length, totalPlaylists: payload.playlists.length,
-        groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
-        payloadBytes: json.length,
-      };
-      // 2b) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
-      //     gravada ANTES de shared/meta, que é o marcador de "versão publicada".
-      if (window.IPTVServer && window.IPTVServer.saveListToServer) {
-        await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
-      }
-      // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
-      await fsWrite('meta', meta, code);
-      // 4) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
-      state.meta = meta;
-      setAdminCode(code);
-      setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
-      state.lastCheck = new Date().toISOString();
-      A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s).`, 'ok', 5000);
-      hideBanner();
-      return meta;
-    } catch (e) {
-      A().toast('Falha ao publicar: ' + (e.message || e), 'err', 6500);
-      throw e;
-    } finally {
-      state.busy = false;
-      refreshCloudUI();
-    }
     } catch (e) { state.busy = false; refreshCloudUI(); throw e; }
   }
 
   // ---------- Baixar / aplicar ----------
-  async function fetchShared() {
-    const meta = await fsGet('meta', 5000);
+  async function fetchShared(opts = {}) {
+    const meta = await fsGet('meta', 8000);
     if (!meta || meta.kind !== 'meta') return null;
     const parts = Math.max(1, Number(meta.parts) || 1);
     if (parts > MAX_PARTS) throw new Error('Metadados inválidos (partes demais).');
-    let json = '';
-    for (let i = 0; i < parts; i++) {
-      const p = await fsGet(`catalog_part_${i}`, 8000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} do catálogo compartilhado não encontrada.`);
-      json += p.payload;
-    }
+    const enc = meta.enc || 'raw';
+    const chunks = await mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+      const p = await fsGet(`catalog_part_${i}`, 15000);
+      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} do catálogo compartilhado não encontrada.`);
+      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+      return p.payload;
+    });
+    const joined = chunks.join('');
     let obj;
-    try { obj = JSON.parse(json); } catch (_) { throw new Error('Catálogo compartilhado corrompido.'); }
+    try { obj = await decodePayload(enc, joined); } catch (_) {
+      // compatibilidade: tentar formato antigo (JSON cru)
+      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Catálogo compartilhado corrompido.'); }
+    }
     return { meta, data: unpackPayload(obj) };
   }
   function applyShared(meta, data, opts = {}) {
@@ -5612,11 +5969,13 @@ window.IPTVParsers = {
   }
 
   async function pull(opts = {}) {
-    if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento.', 'info'); return null; }
+    let waited = 0;
+    while (state.busy && waited < 15000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
+    if (state.busy) { if (opts.manual) A().toast('Já existe uma operação na nuvem em andamento.', 'info'); return null; }
     state.busy = true;
     state.error = '';
     try {
-      const res = await fetchShared();
+      const res = await fetchShared({ onProgress: opts.onProgress });
       state.lastCheck = new Date().toISOString();
       if (!res) { state.meta = null; if (opts.manual) A().toast('Nenhum dado compartilhado publicado ainda.', 'info'); return null; }
       state.meta = res.meta;
@@ -5753,7 +6112,7 @@ window.IPTVParsers = {
     // busca inicial sem bloquear a UI
     setTimeout(() => { pull({}).catch(() => {}); }, 300);
   }
-  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet };
+  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, CHUNK_BYTES, MAX_PARTS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
@@ -5772,10 +6131,14 @@ window.IPTVParsers = {
   const fmtNum = (n) => A().fmtNum(n);
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const CHUNK = 650000;
+  const CHUNK = 700000; // bytes UTF-8 por documento (limite Firestore: 1 MiB)
   const LISTS = 'lists';
   const PARTS = 'list_parts';
-  const MAX_PARTS = 80;
+  const MAX_PARTS = 300;
+  const SRV_APPLIED_KEY = 'iptv-panel-srv-applied-v1';
+  function appliedMap() { try { return JSON.parse(localStorage.getItem(SRV_APPLIED_KEY) || '{}') || {}; } catch (_) { return {}; } }
+  function setApplied(id, sig) { try { const m = appliedMap(); if (sig) m[id] = sig; else delete m[id]; localStorage.setItem(SRV_APPLIED_KEY, JSON.stringify(m)); } catch (_) {} }
+  function listSig(meta) { return `${meta.updatedAt || ''}|${meta.parts || 1}|${meta.channelCount || 0}`; }
 
   const S = { lists: [], busy: false, loaded: false, error: '', status: {} };
 
@@ -5795,12 +6158,8 @@ window.IPTVParsers = {
   function enc(obj) { return C()._encodeDoc(obj); }
   function writeDoc(coll, id, data, code) { return C()._fsWrite(id, data, code, coll); }
 
-  async function getDoc(coll, id, timeoutMs = 6000) {
-    const res = await req('GET', docUrl(coll, id), null, timeoutMs);
-    if (res.status === 404) return null;
-    if (res.status === 403) throw new Error('Acesso negado (403)');
-    if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
-    return dec(await res.json());
+  async function getDoc(coll, id, timeoutMs = 8000) {
+    return C()._fsGet(id, Math.max(timeoutMs, 8000), coll);
   }
   async function deleteDoc(coll, id, code) {
     // 1) marca com adminCode (update permitido pela regra)
@@ -5833,19 +6192,23 @@ window.IPTVParsers = {
     } catch (e) { S.error = e.message || String(e); return []; }
   }
 
-  async function fetchListData(id) {
+  async function fetchListData(id, opts = {}) {
     const meta = await getDoc(LISTS, id);
     if (!meta) throw new Error('Lista não encontrada no servidor');
     const parts = Math.max(1, Number(meta.parts) || 1);
     if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
-    let json = '';
-    for (let i = 0; i < parts; i++) {
-      const p = await getDoc(PARTS, `${id}_part_${i}`, 10000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} não encontrada`);
-      json += p.payload;
-    }
+    const enc = meta.enc || 'raw';
+    const chunks = await C()._mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+      const p = await getDoc(PARTS, `${id}_part_${i}`, 15000);
+      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} da lista não encontrada.`);
+      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+      return p.payload;
+    });
+    const joined = chunks.join('');
     let obj;
-    try { obj = JSON.parse(json); } catch (_) { throw new Error('Conteúdo da lista corrompido'); }
+    try { obj = await C()._decodePayload(enc, joined); } catch (_) {
+      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Conteúdo da lista corrompido'); }
+    }
     return { meta, data: C()._unpackPayload(obj) };
   }
 
@@ -5867,16 +6230,18 @@ window.IPTVParsers = {
       v: 1, id: listId, name: name || 'Lista', origin: origin || 'upload', updatedAt: new Date().toISOString(),
       channels: channels.filter((c) => c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
     };
-    const json = JSON.stringify(payload);
-    const parts = [];
-    for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
-    if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
     const old = await getDoc(LISTS, listId).catch(() => null);
     const oldParts = old ? (Number(old.parts) || 0) : 0;
     const updatedAt = payload.updatedAt;
-    for (let i = 0; i < parts.length; i++) {
-      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, payload: parts[i], updatedAt }, code);
-    }
+    const encoded = await C()._encodePayload(payload);
+    const parts = C()._chunkBytes(encoded.data, CHUNK);
+    if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
+    let done = 0;
+    await C()._mapLimit(parts.map((_, i) => i), 4, async (i) => {
+      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt }, code);
+      done++;
+      if (opts.onProgress) { try { opts.onProgress({ done, total: parts.length }); } catch (_) {} }
+    });
     // remove partes antigas excedentes
     for (let i = parts.length; i < oldParts; i++) {
       try { await deleteDoc(PARTS, `${listId}_part_${i}`, code); } catch (_) {}
@@ -5885,7 +6250,7 @@ window.IPTVParsers = {
       id: listId, name: name || 'Lista', origin: origin || 'upload', sourceType: sourceType || 'upload',
       author: author || 'Administrador', createdAt: (old && old.createdAt) || updatedAt, updatedAt,
       channelCount: payload.channels.length, groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
-      parts: parts.length, payloadBytes: json.length, status: statusFromChannels(channels),
+      parts: parts.length, enc: encoded.enc, payloadBytes: encoded.data.length, status: statusFromChannels(channels),
       isPublic: true, localSourceId: localSourceId || '',
     };
     await writeDoc(LISTS, listId, meta, code);
@@ -5908,6 +6273,7 @@ window.IPTVParsers = {
       try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; }
     }
     await deleteDoc(LISTS, id, code);
+    setApplied(id, '');
     const idx = await readIndex();
     await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
     // se for o catálogo compartilhado, remove também shared/meta e partes antigas
@@ -5970,6 +6336,7 @@ window.IPTVParsers = {
     }
     for (let i = 0; i < fresh.length; i += 4000) Array.prototype.push.apply(db.channels, fresh.slice(i, i + 4000));
     A1.recalcSourceCounts(); A1.save();
+    setApplied(meta.id, listSig(meta));
     return { added: fresh.length, total: data.items.length };
   }
 
@@ -5978,18 +6345,25 @@ window.IPTVParsers = {
       const lists = await listServerLists();
       S.lists = lists; S.loaded = true;
       const pub = lists.filter((l) => l.isPublic !== false);
-      let applied = 0;
+      const appliedMapNow = appliedMap();
+      let applied = 0, skipped = 0, failed = 0;
       for (const meta of pub) {
+        const sourceId = meta.id === 'shared-catalog' ? 'cloud-shared' : ('srv_' + meta.id);
+        const sig = listSig(meta);
+        const existingSrc = A().db.sources.find((s) => s.id === sourceId);
+        if (!opts.force && existingSrc && appliedMapNow[meta.id] === sig) { skipped++; continue; }
         try {
+          if (opts.onProgress) { try { opts.onProgress({ phase: `Baixando lista "${meta.name}" (${fmtNum(meta.channelCount || 0)} canais)...`, list: meta.name }); } catch (_) {} }
           const { data } = await fetchListData(meta.id);
           const r = applyServerList(meta, data);
           if (!r.skipped) applied++;
-        } catch (e) { S.status[meta.id] = 'erro: ' + (e.message || e); }
+        } catch (e) { failed++; S.status[meta.id] = 'erro: ' + (e.message || e); }
       }
-      if (applied && opts.manual) A().toast(`${applied} lista(s) do servidor carregada(s) no painel.`, 'ok', 3500);
       if (applied) { A().refreshBadges(); if (A().state.route === 'servidor') renderServerView($('#view')); }
+      if (opts.manual) A().toast(applied ? `${applied} lista(s) do servidor carregada(s) no painel.` : (failed ? 'Falha ao baixar listas do servidor.' : 'Listas do servidor já estão atualizadas.'), failed && !applied ? 'err' : 'ok', 4000);
+      if (failed && opts.manual) A().toast('Algumas listas do servidor não puderam ser baixadas (veja a aba Servidor).', 'err', 5000);
       return lists;
-    } catch (e) { S.error = e.message || String(e); return []; }
+    } catch (e) { S.error = e.message || String(e); if (opts.manual) A().toast('Não foi possível ler as listas do servidor: ' + S.error, 'err', 5000); return []; }
   }
 
   // ---------- UI: aba Servidor ----------
@@ -6233,7 +6607,7 @@ window.IPTVParsers = {
 
   window.IPTVServer = {
     listServerLists, fetchListData, saveListToServer, deleteListFromServer, renameListOnServer, applyServerList, loadPublicLists,
-    renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S,
+    renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S, _appliedMap: appliedMap, _listSig: listSig,
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
@@ -6661,6 +7035,14 @@ window.IPTVParsers = {
   function bindGlobalSearch() {
     const inp = $('#globalSearch'); const box = $('#globalResults');
     if (!inp) return;
+    const mbtn = $('#mobileSearchBtn');
+    if (mbtn) mbtn.onclick = () => {
+      const wrap = inp.closest('.topbar-search');
+      if (!wrap) return;
+      const show = !wrap.classList.contains('mobile-show');
+      wrap.classList.toggle('mobile-show', show);
+      if (show) { inp.value = ''; box.classList.add('hidden'); setTimeout(() => inp.focus(), 50); }
+    };
     inp.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => renderGlobalResults(inp.value), 140); });
     inp.addEventListener('focus', () => { if (inp.value.trim()) renderGlobalResults(inp.value); });
     inp.addEventListener('keydown', (e) => {

@@ -49,6 +49,7 @@
     resumePos: 0,
     rows: [],
     viewCache: null,
+    sortedCache: null,
     prevChannelId: null,
     mini: null,
     docPip: null,
@@ -126,16 +127,25 @@
     const p = playerSettings();
     const q = A1.normText(S.search.trim());
     const base = getViewChannels().channels;
-    const list = [];
-    for (let i = 0; i < base.length; i++) {
-      const c = base[i];
-      if (!profileAllows(c, p)) continue;
-      if (c.type === 'adult' && !p.showAdult) continue;
-      if (S.favOnly && !c.favorite) continue;
-      if (q && !A1.searchKey(c).includes(q)) continue;
-      list.push(c);
+    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0);
+    let sorted;
+    if (S.sortedCache && S.sortedCache.key === viewKey) {
+      sorted = S.sortedCache.list;
+    } else {
+      sorted = [];
+      for (let i = 0; i < base.length; i++) {
+        const c = base[i];
+        if (!profileAllows(c, p)) continue;
+        if (c.type === 'adult' && !p.showAdult) continue;
+        if (S.favOnly && !c.favorite) continue;
+        sorted.push(c);
+      }
+      sorted.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
+      S.sortedCache = { key: viewKey, list: sorted };
     }
-    list.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
+    if (!q) return sorted.slice();
+    const list = [];
+    for (let i = 0; i < sorted.length; i++) if (A1.searchKey(sorted[i]).includes(q)) list.push(sorted[i]);
     return list;
   }
   function groupChannels(list) {
@@ -568,17 +578,32 @@
     if (!isFinite(v.duration) || !v.duration) return;
     v.currentTime = Math.min(v.duration - 0.5, Math.max(0, v.currentTime + sec));
   }
+  function lockLandscapeIfMobile() {
+    try {
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const small = Math.min(window.innerWidth, window.innerHeight) < 900;
+      if ((coarse || small) && screen.orientation && typeof screen.orientation.lock === 'function') {
+        const pr = screen.orientation.lock('landscape');
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (_) {}
+  }
+  function unlockOrientation() {
+    try { if (screen.orientation && typeof screen.orientation.unlock === 'function') screen.orientation.unlock(); } catch (_) {}
+  }
   function toggleFullscreen() {
     const wrap = $('#pvFs');
     if (!wrap) return;
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+        unlockOrientation();
       } else {
         const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
         if (req) {
           const p = req.call(wrap);
           if (p && p.catch) p.catch(() => A().toast('Não foi possível entrar em tela cheia neste navegador.', 'err'));
+          lockLandscapeIfMobile();
         } else A().toast('Tela cheia não suportada neste navegador.', 'err');
       }
     } catch (_) { A().toast('Tela cheia não disponível aqui.', 'err'); }
@@ -814,7 +839,8 @@
     sel.innerHTML = `<option value="">Abrir playlist salva (${pls.length})...</option>` + pls.map((p) => `<option value="pl:${esc(p.id)}">${esc(p.name)}</option>`).join('') + `<option value="src:all">Todos os canais (${fmtNum(A().db.channels.length)})</option>`;
     sel.value = '';
   }
-  function closeDrawer() { S.drawerOpen = false; const s = $('#pvSide'); if (s) s.classList.remove('open'); }
+  function closeDrawer() { S.drawerOpen = false; const s = $('#pvSide'); if (s) s.classList.remove('open'); const b = $('#pvSheetBackdrop'); if (b) b.classList.remove('show'); }
+  function openDrawer() { S.drawerOpen = true; const s = $('#pvSide'); if (s) s.classList.add('open'); const b = $('#pvSheetBackdrop'); if (b) b.classList.add('show'); }
 
   // ---------- Montagem ----------
   function mount(view) {
@@ -933,7 +959,9 @@
             </details>
           </div>
 
+          <div class="pv-sheet-backdrop" id="pvSheetBackdrop"></div>
           <aside class="player-side card" id="pvSide" aria-label="Lista de canais do player">
+            <div class="pv-sheet-handle" id="pvSheetHandle" aria-hidden="true"></div>
             <div class="pv-side-head">
               <div class="search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1034,8 +1062,10 @@
     };
     $('#pvTvGuideBtn').onclick = () => { const d = $('#pvTvGuide'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
     $('#pvHelpBtn').onclick = openHelpModal;
-    $('#pvDrawerBtn').onclick = () => { const s = $('#pvSide'); S.drawerOpen = !s.classList.contains('open'); s.classList.toggle('open', S.drawerOpen); };
+    $('#pvDrawerBtn').onclick = () => { const s = $('#pvSide'); if (s.classList.contains('open')) closeDrawer(); else openDrawer(); };
     $('#pvSideClose').onclick = closeDrawer;
+    const sheetBd = $('#pvSheetBackdrop'); if (sheetBd) sheetBd.onclick = closeDrawer;
+    const sheetHandle = $('#pvSheetHandle'); if (sheetHandle) sheetHandle.onclick = closeDrawer;
 
     // lista lateral (delegação)
     const groupsBox = $('#pvGroups');
@@ -1138,6 +1168,45 @@
     v.addEventListener('volumechange', syncVolumeUI);
     if (v.remote && v.remote.addEventListener) {
       try { v.remote.addEventListener('connect', updateCastUI); v.remote.addEventListener('disconnect', updateCastUI); } catch (_) {}
+    }
+
+    // gestos de toque: duplo toque = play/pause, arrastar horizontal = seek, vertical (lado direito) = volume
+    const stageEl = $('#pvStage');
+    if (stageEl) {
+      let ts = null;
+      const isControl = (t) => !!(t && t.closest && t.closest('button, a, input, select, .pv-overlay, .pv-unmute'));
+      stageEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || isControl(e.target)) { ts = null; return; }
+        const t = e.touches[0];
+        ts = { x: t.clientX, y: t.clientY, t: Date.now(), moved: false, mode: null };
+      }, { passive: true });
+      stageEl.addEventListener('touchmove', (e) => {
+        if (!ts || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - ts.x, dy = t.clientY - ts.y;
+        if (!ts.moved && Math.max(Math.abs(dx), Math.abs(dy)) > 14) { ts.moved = true; ts.mode = Math.abs(dx) > Math.abs(dy) ? 'seek' : 'vol'; }
+        if (ts.moved) { try { e.preventDefault(); } catch (_) {} }
+      }, { passive: false });
+      stageEl.addEventListener('touchend', (e) => {
+        if (!ts) return;
+        const t = (e.changedTouches && e.changedTouches[0]) || null;
+        const dx = t ? t.clientX - ts.x : 0, dy = t ? t.clientY - ts.y : 0;
+        const dt = Date.now() - ts.t;
+        if (!ts.moved && dt < 350) {
+          // duplo toque = play/pause
+          const now = Date.now();
+          if (S.lastTap && now - S.lastTap < 320) { S.lastTap = 0; togglePlay(); }
+          else S.lastTap = now;
+        } else if (ts.moved) {
+          if (ts.mode === 'seek' && Math.abs(dx) > 40) { seekBy((dx > 0 ? 1 : -1) * Math.min(60, Math.round(Math.abs(dx) / 6) * 5)); }
+          else if (ts.mode === 'vol' && Math.abs(dy) > 40) {
+            const v = $('#pvVideo');
+            if (v) { const cur = v.muted ? 0 : v.volume; const next = Math.min(1, Math.max(0, cur + (dy < 0 ? 0.1 : -0.1))); setVolume(next); A1.toast(next === 0 ? 'Volume: mudo' : 'Volume: ' + Math.round(next * 100) + '%', 'info', 900); }
+          }
+        }
+        ts = null;
+      }, { passive: true });
+      stageEl.addEventListener('touchcancel', () => { ts = null; }, { passive: true });
     }
 
     // arrastar e soltar arquivo
@@ -1418,10 +1487,12 @@
       stopPlayback();
       if (v) { try { v.removeAttribute('src'); v.load(); } catch (_) {} }
     }
+    closeDrawer();
     S.currentId = null;
     S.pendingAutoPlay = false;
     S.rows = [];
     S.viewCache = null;
+    S.sortedCache = null;
   }
 
   function openChannel(id) {

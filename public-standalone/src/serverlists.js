@@ -10,10 +10,14 @@
   const fmtNum = (n) => A().fmtNum(n);
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const CHUNK = 650000;
+  const CHUNK = 700000; // bytes UTF-8 por documento (limite Firestore: 1 MiB)
   const LISTS = 'lists';
   const PARTS = 'list_parts';
-  const MAX_PARTS = 80;
+  const MAX_PARTS = 300;
+  const SRV_APPLIED_KEY = 'iptv-panel-srv-applied-v1';
+  function appliedMap() { try { return JSON.parse(localStorage.getItem(SRV_APPLIED_KEY) || '{}') || {}; } catch (_) { return {}; } }
+  function setApplied(id, sig) { try { const m = appliedMap(); if (sig) m[id] = sig; else delete m[id]; localStorage.setItem(SRV_APPLIED_KEY, JSON.stringify(m)); } catch (_) {} }
+  function listSig(meta) { return `${meta.updatedAt || ''}|${meta.parts || 1}|${meta.channelCount || 0}`; }
 
   const S = { lists: [], busy: false, loaded: false, error: '', status: {} };
 
@@ -33,12 +37,8 @@
   function enc(obj) { return C()._encodeDoc(obj); }
   function writeDoc(coll, id, data, code) { return C()._fsWrite(id, data, code, coll); }
 
-  async function getDoc(coll, id, timeoutMs = 6000) {
-    const res = await req('GET', docUrl(coll, id), null, timeoutMs);
-    if (res.status === 404) return null;
-    if (res.status === 403) throw new Error('Acesso negado (403)');
-    if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
-    return dec(await res.json());
+  async function getDoc(coll, id, timeoutMs = 8000) {
+    return C()._fsGet(id, Math.max(timeoutMs, 8000), coll);
   }
   async function deleteDoc(coll, id, code) {
     // 1) marca com adminCode (update permitido pela regra)
@@ -71,19 +71,23 @@
     } catch (e) { S.error = e.message || String(e); return []; }
   }
 
-  async function fetchListData(id) {
+  async function fetchListData(id, opts = {}) {
     const meta = await getDoc(LISTS, id);
     if (!meta) throw new Error('Lista não encontrada no servidor');
     const parts = Math.max(1, Number(meta.parts) || 1);
     if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
-    let json = '';
-    for (let i = 0; i < parts; i++) {
-      const p = await getDoc(PARTS, `${id}_part_${i}`, 10000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} não encontrada`);
-      json += p.payload;
-    }
+    const enc = meta.enc || 'raw';
+    const chunks = await C()._mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+      const p = await getDoc(PARTS, `${id}_part_${i}`, 15000);
+      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} da lista não encontrada.`);
+      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+      return p.payload;
+    });
+    const joined = chunks.join('');
     let obj;
-    try { obj = JSON.parse(json); } catch (_) { throw new Error('Conteúdo da lista corrompido'); }
+    try { obj = await C()._decodePayload(enc, joined); } catch (_) {
+      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Conteúdo da lista corrompido'); }
+    }
     return { meta, data: C()._unpackPayload(obj) };
   }
 
@@ -105,16 +109,18 @@
       v: 1, id: listId, name: name || 'Lista', origin: origin || 'upload', updatedAt: new Date().toISOString(),
       channels: channels.filter((c) => c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
     };
-    const json = JSON.stringify(payload);
-    const parts = [];
-    for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
-    if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
     const old = await getDoc(LISTS, listId).catch(() => null);
     const oldParts = old ? (Number(old.parts) || 0) : 0;
     const updatedAt = payload.updatedAt;
-    for (let i = 0; i < parts.length; i++) {
-      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, payload: parts[i], updatedAt }, code);
-    }
+    const encoded = await C()._encodePayload(payload);
+    const parts = C()._chunkBytes(encoded.data, CHUNK);
+    if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
+    let done = 0;
+    await C()._mapLimit(parts.map((_, i) => i), 4, async (i) => {
+      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt }, code);
+      done++;
+      if (opts.onProgress) { try { opts.onProgress({ done, total: parts.length }); } catch (_) {} }
+    });
     // remove partes antigas excedentes
     for (let i = parts.length; i < oldParts; i++) {
       try { await deleteDoc(PARTS, `${listId}_part_${i}`, code); } catch (_) {}
@@ -123,7 +129,7 @@
       id: listId, name: name || 'Lista', origin: origin || 'upload', sourceType: sourceType || 'upload',
       author: author || 'Administrador', createdAt: (old && old.createdAt) || updatedAt, updatedAt,
       channelCount: payload.channels.length, groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
-      parts: parts.length, payloadBytes: json.length, status: statusFromChannels(channels),
+      parts: parts.length, enc: encoded.enc, payloadBytes: encoded.data.length, status: statusFromChannels(channels),
       isPublic: true, localSourceId: localSourceId || '',
     };
     await writeDoc(LISTS, listId, meta, code);
@@ -146,6 +152,7 @@
       try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; }
     }
     await deleteDoc(LISTS, id, code);
+    setApplied(id, '');
     const idx = await readIndex();
     await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
     // se for o catálogo compartilhado, remove também shared/meta e partes antigas
@@ -208,6 +215,7 @@
     }
     for (let i = 0; i < fresh.length; i += 4000) Array.prototype.push.apply(db.channels, fresh.slice(i, i + 4000));
     A1.recalcSourceCounts(); A1.save();
+    setApplied(meta.id, listSig(meta));
     return { added: fresh.length, total: data.items.length };
   }
 
@@ -216,18 +224,25 @@
       const lists = await listServerLists();
       S.lists = lists; S.loaded = true;
       const pub = lists.filter((l) => l.isPublic !== false);
-      let applied = 0;
+      const appliedMapNow = appliedMap();
+      let applied = 0, skipped = 0, failed = 0;
       for (const meta of pub) {
+        const sourceId = meta.id === 'shared-catalog' ? 'cloud-shared' : ('srv_' + meta.id);
+        const sig = listSig(meta);
+        const existingSrc = A().db.sources.find((s) => s.id === sourceId);
+        if (!opts.force && existingSrc && appliedMapNow[meta.id] === sig) { skipped++; continue; }
         try {
+          if (opts.onProgress) { try { opts.onProgress({ phase: `Baixando lista "${meta.name}" (${fmtNum(meta.channelCount || 0)} canais)...`, list: meta.name }); } catch (_) {} }
           const { data } = await fetchListData(meta.id);
           const r = applyServerList(meta, data);
           if (!r.skipped) applied++;
-        } catch (e) { S.status[meta.id] = 'erro: ' + (e.message || e); }
+        } catch (e) { failed++; S.status[meta.id] = 'erro: ' + (e.message || e); }
       }
-      if (applied && opts.manual) A().toast(`${applied} lista(s) do servidor carregada(s) no painel.`, 'ok', 3500);
       if (applied) { A().refreshBadges(); if (A().state.route === 'servidor') renderServerView($('#view')); }
+      if (opts.manual) A().toast(applied ? `${applied} lista(s) do servidor carregada(s) no painel.` : (failed ? 'Falha ao baixar listas do servidor.' : 'Listas do servidor já estão atualizadas.'), failed && !applied ? 'err' : 'ok', 4000);
+      if (failed && opts.manual) A().toast('Algumas listas do servidor não puderam ser baixadas (veja a aba Servidor).', 'err', 5000);
       return lists;
-    } catch (e) { S.error = e.message || String(e); return []; }
+    } catch (e) { S.error = e.message || String(e); if (opts.manual) A().toast('Não foi possível ler as listas do servidor: ' + S.error, 'err', 5000); return []; }
   }
 
   // ---------- UI: aba Servidor ----------
@@ -471,7 +486,7 @@
 
   window.IPTVServer = {
     listServerLists, fetchListData, saveListToServer, deleteListFromServer, renameListOnServer, applyServerList, loadPublicLists,
-    renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S,
+    renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S, _appliedMap: appliedMap, _listSig: listSig,
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

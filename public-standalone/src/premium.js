@@ -418,6 +418,14 @@
   function bindGlobalSearch() {
     const inp = $('#globalSearch'); const box = $('#globalResults');
     if (!inp) return;
+    const mbtn = $('#mobileSearchBtn');
+    if (mbtn) mbtn.onclick = () => {
+      const wrap = inp.closest('.topbar-search');
+      if (!wrap) return;
+      const show = !wrap.classList.contains('mobile-show');
+      wrap.classList.toggle('mobile-show', show);
+      if (show) { inp.value = ''; box.classList.add('hidden'); setTimeout(() => inp.focus(), 50); }
+    };
     inp.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => renderGlobalResults(inp.value), 140); });
     inp.addEventListener('focus', () => { if (inp.value.trim()) renderGlobalResults(inp.value); });
     inp.addEventListener('keydown', (e) => {

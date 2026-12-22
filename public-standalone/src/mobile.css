@@ -1,0 +1,143 @@
+/* ---------- Lenny TV — Mobile / responsivo (Player, painel, safe areas) ---------- */
+html, body { min-height: 100%; }
+body { min-height: 100dvh; overflow-x: hidden; }
+.app { min-height: 100dvh; }
+.pv-sheet-backdrop { display: none; }
+.pv-sheet-handle { display: none; }
+.mobile-search-btn { display: none; }
+
+@media (max-width: 860px) {
+  .topbar { height: 58px; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); gap: 8px; }
+  .topbar > div:not(.topbar-search):not(.topbar-spacer):not(.topbar-actions) { min-width: 0; flex: 1 1 0; overflow: hidden; }
+  .topbar-spacer { display: none; }
+  .topbar-actions { flex: 0 0 auto; }
+  .topbar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  .mobile-search-btn { display: inline-grid; }
+  .topbar-search.mobile-show { top: 60px; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+  .content { padding: 12px max(12px, env(safe-area-inset-right)) calc(42px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .sidebar { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .foot-legal { font-size: 10.5px; }
+
+  .cloud-banner { padding: 0 max(10px, env(safe-area-inset-left)); }
+  .cloud-banner-inner { padding: 8px 10px; gap: 6px; }
+  .cloud-banner-inner .cloud-txt strong { font-size: 12.5px; }
+  .cloud-banner-inner .small { font-size: 11px; }
+  .cloud-banner-inner .btn { padding: 5px 9px; font-size: 11.5px; min-height: 34px; }
+
+  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr) !important; }
+  .card { min-width: 0; }
+  .source-card .head > div, .source-card .foot { min-width: 0; }
+  .source-card .meta.mono { max-width: 100%; }
+  .filters-row { gap: 6px; }
+  .filters-row .search-wrap { flex: 1 1 100%; max-width: none; }
+  .filters-row .select { flex: 1 1 44%; min-width: 0; }
+  .toolbar .select { flex: 1 1 44%; }
+  .pagination { flex-wrap: wrap; }
+  .modal-backdrop { padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); }
+  .modal-foot { flex-wrap: wrap; }
+  .toasts { right: 10px; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: none; }
+
+  /* ---------- Player mobile ---------- */
+  .player-page { gap: 8px; }
+  .player-top { padding: 6px 8px; border-radius: 12px; }
+  .player-top-row { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .player-top-row::-webkit-scrollbar { display: none; }
+  .player-top-row > * { flex: 0 0 auto; }
+  .player-top-row .btn { padding: 8px 10px; font-size: 12.5px; min-height: 40px; }
+  .player-top-row .select { min-width: 140px; max-width: 170px; padding: 7px 26px 7px 9px; font-size: 12.5px; min-height: 40px; }
+  .pv-view-label { display: none; }
+  .pv-drawer-btn { position: sticky; right: 0; z-index: 3; background: linear-gradient(135deg, var(--primary), var(--primary-2)); border-color: transparent; color: #fff; font-weight: 700; box-shadow: -8px 0 12px rgba(18, 10, 19, .9); }
+  .pv-drawer-btn:hover { filter: brightness(1.08); }
+
+  .pv-stage { aspect-ratio: 16 / 9; border-radius: 12px; touch-action: none; }
+  .pv-titlebar { padding: 8px 10px; }
+  .pv-now-title { font-size: 13px; max-width: 62%; }
+  .pv-now-sub { font-size: 10.5px; }
+  .pv-live-badge { font-size: 10px; padding: 2px 7px; }
+  .pv-overlay { padding: 14px; gap: 8px; }
+  .pv-overlay h3 { font-size: 15px; }
+  .pv-overlay .pv-big-ico { font-size: 30px; }
+  .pv-overlay .btn { min-height: 40px; }
+  .pv-unmute { bottom: 8px; right: 8px; font-size: 11px; padding: 6px 10px; }
+  .pv-stats-panel { top: 38px; right: 8px; font-size: 11px; min-width: 170px; max-width: calc(100% - 16px); }
+
+  .pv-controls { padding: 6px 8px 10px; gap: 4px; border-radius: 12px; }
+  .pv-progress-row { gap: 8px; }
+  .pv-progress-row .pv-time { font-size: 11.5px; min-width: 38px; }
+  .pv-seek { height: 24px; }
+  .pv-btns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+  .pv-btns .pv-spacer { display: none; }
+  .pv-btn { width: 100%; height: 44px; border-radius: 10px; background: rgba(255, 255, 255, .05); border-color: var(--border); }
+  .pv-btn svg { width: 20px; height: 20px; }
+  .pv-btn-main { width: 100%; height: 48px; border-radius: 12px; grid-column: span 2; }
+  .pv-btn-main svg { width: 22px; height: 22px; }
+  .pv-vol { grid-column: span 2; gap: 4px; }
+  .pv-vol .pv-btn { width: 44px; flex: 0 0 44px; }
+  .pv-vol input[type=range] { flex: 1; width: auto; min-width: 0; height: 28px; }
+  .pv-rate { width: 100% !important; min-width: 0 !important; height: 44px; padding: 6px 22px 6px 8px !important; font-size: 13px; }
+  .pv-subs { grid-column: span 2; width: 100% !important; min-width: 0 !important; height: 44px; padding: 6px 22px 6px 8px !important; }
+  .pv-extra { gap: 6px; }
+  .pv-extra .btn { flex: 1 1 auto; min-height: 42px; font-size: 12.5px; justify-content: center; }
+  .pv-opts-warn { flex-basis: 100%; }
+  .pv-tvguide { padding: 10px 12px; }
+  .pv-tvguide .tv-cols { grid-template-columns: 1fr; }
+  .pv-screen-wrap video { max-height: 180px; }
+
+  /* gaveta da playlist vira bottom sheet */
+  .player-side {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 78dvh; max-height: 78dvh;
+    border-radius: 18px 18px 0 0; border-left: none; border-right: none; border-bottom: none;
+    transform: translateY(105%); transition: transform .25s ease; z-index: 92;
+    padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, .55);
+  }
+  .player-side.open { transform: translateY(0); }
+  .pv-sheet-handle { display: block; width: 44px; height: 5px; border-radius: 5px; background: var(--border-2); margin: 2px auto 8px; flex-shrink: 0; cursor: pointer; }
+  .pv-side-close { display: inline-grid; width: 40px; height: 40px; }
+  .pv-sheet-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 90; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .pv-sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .pv-side-head .input { min-height: 42px; }
+  .pv-side-opts .btn { min-height: 38px; }
+  .pv-tvguide summary { font-size: 13px; }
+}
+
+/* ---------- Celular em paisagem (altura pequena) ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topbar { height: 46px; padding-top: 2px; padding-bottom: 2px; }
+  .topbar h1 { font-size: 15px; }
+  .topbar .sub { display: none; }
+  .content { padding-top: 6px; padding-bottom: 20px; }
+  .cloud-banner { display: none; }
+  .player-top { padding: 4px 6px; }
+  .player-top-row .btn { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+  .player-top-row .select { min-height: 34px; }
+  .player-main { gap: 6px; }
+  .pv-stage { aspect-ratio: auto; height: calc(100dvh - 196px); min-height: 140px; border-radius: 10px; }
+  .pv-controls { padding: 4px 8px 6px; }
+  .pv-btns { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .pv-btn-main { grid-column: span 1; height: 38px; }
+  .pv-btn { height: 38px; }
+  .pv-vol { grid-column: span 2; }
+  .pv-rate { grid-column: span 1; height: 38px; font-size: 11.5px; padding: 4px 18px 4px 6px !important; }
+  .pv-extra .btn { min-height: 34px; }
+  .player-side { height: 88dvh; max-height: 88dvh; }
+}
+
+/* ---------- Tela cheia: controles em overlay (auto-ocultam) ---------- */
+.pv-fs:fullscreen { position: relative; }
+.pv-fs:fullscreen .pv-stage { height: 100vh; height: 100dvh; }
+.pv-fs:fullscreen .pv-controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 9;
+  background: linear-gradient(0deg, rgba(8, 4, 10, .94) 0%, rgba(8, 4, 10, .55) 65%, transparent 100%);
+  border: none; border-radius: 0; padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.pv-fs:fullscreen .pv-now-title { max-width: 60%; }
+.pv-fs:fullscreen .pv-btns { display: flex; flex-wrap: wrap; grid-template-columns: none; }
+.pv-fs:fullscreen .pv-btn { width: 40px; height: 38px; }
+.pv-fs:fullscreen .pv-btn-main { width: 48px; height: 42px; }
+.pv-fs:fullscreen .pv-rate { width: auto !important; min-width: 66px !important; height: 36px; }
+.pv-fs:fullscreen .pv-vol { display: flex; grid-column: auto; }
+.pv-fs:fullscreen .pv-vol input[type=range] { width: 90px; }
+.pv-fs:fullscreen .pv-spacer { display: block; flex: 1; }

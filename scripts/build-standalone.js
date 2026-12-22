@@ -28,7 +28,7 @@ const channels = db.channels
   }));
 const seed = JSON.stringify({ sources, channels }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-const css = read(path.join(SRC, 'style.css')) + '\n' + read(path.join(SRC, 'extra.css')) + '\n' + read(path.join(SRC, 'player.css')) + '\n' + read(path.join(SRC, 'cloud.css')) + '\n' + read(path.join(SRC, 'premium.css')) + '\n' + read(path.join(SRC, 'series.css'));
+const css = read(path.join(SRC, 'style.css')) + '\n' + read(path.join(SRC, 'extra.css')) + '\n' + read(path.join(SRC, 'player.css')) + '\n' + read(path.join(SRC, 'cloud.css')) + '\n' + read(path.join(SRC, 'premium.css')) + '\n' + read(path.join(SRC, 'series.css')) + '\n' + read(path.join(SRC, 'mobile.css'));
 const qr = read(path.join(SRC, 'qr.js'));
 const parsers = read(path.join(SRC, 'parsers.js'));
 const app = read(path.join(SRC, 'app.js'));

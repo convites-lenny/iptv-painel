@@ -14,8 +14,92 @@
   const BANNER_DISMISSED_KEY = 'iptv-panel-cloud-banner-dismissed-v1';
   const CLOUD_SOURCE_ID = 'cloud-shared';
   const CLOUD_SOURCE_NAME = 'Catálogo compartilhado (nuvem)';
-  const CHUNK_CHARS = 650000; // ~650 KB por documento (limite Firestore: 1 MiB)
-  const MAX_PARTS = 80;
+  // Firestore limita cada documento a 1 MiB. Compactamos (gzip+base64 quando suportado) e
+  // dividimos por BYTES (não por caracteres, para não estourar com acentos/emoji).
+  const CHUNK_BYTES = 700000; // ~684 KB de payload por documento (margem para metadados)
+  const MAX_PARTS = 300;      // ~200 MB compactados — cobre listas de 100k+ canais com folga
+  const MAX_CHARS_LEGACY = 650000;
+
+  // ---------- Compactação / partes (compartilhado com serverlists.js) ----------
+  const hasCompression = (() => { try { return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'; } catch (_) { return false; } })();
+  function bytesToB64(bytes) {
+    let s = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(s);
+  }
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function gzipBytes(bytes) {
+    const cs = new CompressionStream('gzip');
+    const stream = new Blob([bytes]).stream().pipeThrough(cs);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function gunzipBytes(bytes) {
+    const ds = new DecompressionStream('gzip');
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  /** Codifica um objeto em string (gzip+base64 quando suportado) e devolve { enc, data }. */
+  async function encodePayload(obj) {
+    const json = JSON.stringify(obj);
+    if (hasCompression) {
+      try {
+        const gz = await gzipBytes(new TextEncoder().encode(json));
+        const b64 = bytesToB64(gz);
+        if (b64.length < json.length * 0.95) return { enc: 'gz', data: 'gz:' + b64 };
+      } catch (_) { /* fallback raw */ }
+    }
+    return { enc: 'raw', data: json };
+  }
+  async function decodePayload(enc, data) {
+    const str = String(data || '');
+    if (enc === 'gz' || str.startsWith('gz:')) {
+      const bytes = b64ToBytes(str.startsWith('gz:') ? str.slice(3) : str);
+      const raw = await gunzipBytes(bytes);
+      return JSON.parse(new TextDecoder('utf-8').decode(raw));
+    }
+    return JSON.parse(str);
+  }
+  /** Divide uma string em partes de no máximo maxBytes bytes UTF-8 (sem cortar caracteres). */
+  function chunkStringBytes(str, maxBytes = CHUNK_BYTES) {
+    if (str.length <= maxBytes) return [str];
+    const enc = new TextEncoder();
+    const bytes = enc.encode(str);
+    if (bytes.length <= maxBytes) return [str];
+    const dec = new TextDecoder('utf-8');
+    const parts = [];
+    let start = 0;
+    while (start < bytes.length) {
+      let end = Math.min(bytes.length, start + maxBytes);
+      // recua até um limite de caractere UTF-8 (byte de continuação 10xxxxxx)
+      while (end < bytes.length && (bytes[end] & 0xc0) === 0x80) end--;
+      if (end <= start) end = Math.min(bytes.length, start + maxBytes);
+      parts.push(dec.decode(bytes.subarray(start, end)));
+      start = end;
+    }
+    return parts;
+  }
+  async function mapLimit(items, limit, fn) {
+    const out = new Array(items.length);
+    let idx = 0;
+    const worker = async () => {
+      while (true) {
+        const i = idx++;
+        if (i >= items.length) return;
+        out[i] = await fn(items[i], i);
+      }
+    };
+    const workers = [];
+    for (let k = 0; k < Math.min(limit, items.length); k++) workers.push(worker());
+    await Promise.all(workers);
+    return out;
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const A = () => window.IPTVApp;
   const esc = (s) => A().esc(s);
@@ -31,17 +115,38 @@
 
   function docUrl(id, coll) { return `${DOCS_BASE}/${coll || SHARED_PATH}/${encodeURIComponent(id)}?key=${encodeURIComponent(CFG.apiKey)}`; }
 
-  async function fsGet(id, timeoutMs = 5000, coll = SHARED_PATH) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(docUrl(id, coll), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
-      if (res.status === 404) return null;
-      if (res.status === 403) throw new Error('Acesso negado pelas regras do Firestore (403).');
-      if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
-      const j = await res.json();
-      return decodeDoc(j);
-    } finally { clearTimeout(timer); }
+  function httpErrMsg(status, bodyText) {
+    if (status === 429) return 'Firestore HTTP 429 — cota diária gratuita do Firestore atingida. Tente novamente após a virada do dia (horário do Pacífico) ou ative o billing no projeto.';
+    let detail = '';
+    try { const j = JSON.parse(bodyText); if (j.error && j.error.message) detail = j.error.message; } catch (_) {}
+    return 'Firestore HTTP ' + status + (detail ? ' — ' + detail : '');
+  }
+  async function fsGet(id, timeoutMs = 8000, coll = SHARED_PATH, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(docUrl(id, coll), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+        if (res.status === 404) return null;
+        if (res.status === 403) throw new Error('Acesso negado pelas regras do Firestore (403).');
+        if (res.status === 429 || res.status === 500 || res.status === 503) {
+          const txt = await res.text().catch(() => '');
+          lastErr = new Error(httpErrMsg(res.status, txt));
+          if (attempt < retries) { await sleep(600 * (attempt + 1)); continue; }
+          throw lastErr;
+        }
+        if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+        return decodeDoc(await res.json());
+      } catch (e) {
+        if (e && e.name === 'AbortError') { lastErr = new Error('Tempo esgotado ao ler do Firestore (' + id + ').'); if (attempt < retries) continue; throw lastErr; }
+        if (e && e.code === 'DENIED') throw e;
+        lastErr = e;
+        if (attempt < retries && (!e.message || /HTTP 5|rede|fetch|network/i.test(e.message))) { await sleep(600 * (attempt + 1)); continue; }
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr || new Error('Falha ao ler do Firestore.');
   }
   function decodeDoc(j) {
     if (!j || !j.fields) return null;
@@ -68,19 +173,44 @@
     }
     return { fields };
   }
-  async function fsPatch(id, obj, coll = SHARED_PATH) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
-      if (res.status === 403) { const e = new Error('Código de administrador inválido ou sem permissão de publicação.'); e.code = 'DENIED'; throw e; }
-      if (!res.ok) {
-        let msg = 'Firestore HTTP ' + res.status;
-        try { const j = await res.json(); if (j.error && j.error.message) msg += ' — ' + j.error.message; } catch (_) {}
-        throw new Error(msg);
-      }
-      return res.json();
-    } finally { clearTimeout(timer); }
+  async function fsPatch(id, obj, coll = SHARED_PATH, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
+        if (res.status === 403) { const e = new Error('Código de administrador inválido ou sem permissão de publicação.'); e.code = 'DENIED'; throw e; }
+        if (res.status === 429 || res.status === 500 || res.status === 503) {
+          const txt = await res.text().catch(() => '');
+          lastErr = new Error(httpErrMsg(res.status, txt));
+          if (attempt < retries) { await sleep(700 * (attempt + 1)); continue; }
+          throw lastErr;
+        }
+        if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+        return res.json();
+      } catch (e) {
+        if (e && e.name === 'AbortError') { lastErr = new Error('Tempo esgotado ao gravar no Firestore (' + id + ').'); if (attempt < retries) continue; throw lastErr; }
+        if (e && e.code === 'DENIED') throw e;
+        lastErr = e;
+        if (attempt < retries && (!e.message || /HTTP 5|rede|fetch|network/i.test(e.message))) { await sleep(700 * (attempt + 1)); continue; }
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr || new Error('Falha ao gravar no Firestore.');
+  }
+  /** Apaga um doc: marca com adminCode (update permitido) e em seguida faz DELETE (permitido pela regra). */
+  async function deleteDoc(id, code, coll = SHARED_PATH) {
+    if (!code) { const e = new Error('Informe o código de administrador.'); e.code = 'NOCODE'; throw e; }
+    const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc({ adminCode: code })) });
+    if (res.status === 404) return false;
+    if (res.status === 403) { const e = new Error('Código de administrador inválido.'); e.code = 'DENIED'; throw e; }
+    if (!res.ok) throw new Error(httpErrMsg(res.status, await res.text().catch(() => '')));
+    const del = await fetch(docUrl(id, coll), { method: 'DELETE' });
+    if (del.status === 404) return true;
+    if (del.status === 403) { const e = new Error('Sem permissão para apagar.'); e.code = 'DENIED'; throw e; }
+    if (!del.ok) throw new Error(httpErrMsg(del.status, await del.text().catch(() => '')));
+    return true;
   }
   /** Grava com o código de admin e imediatamente remove o campo adminCode (nunca fica legível). */
   async function fsWrite(id, data, code, coll) {
@@ -124,80 +254,89 @@
   // ---------- Publicar ----------
   async function publish(code, opts = {}) {
     let waited = 0;
-    while (state.busy && waited < 8000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
+    while (state.busy && waited < 20000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
     if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento. Aguarde alguns segundos e tente novamente.', 'info'); return null; }
     state.busy = true;
     try {
-    code = String(code || '').trim();
-    if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return null; }
-    const payload = packData();
-    const chSnapshot = A().db.channels.slice();
-    if (!payload.channels.length) { A().toast('Não há canais para publicar.', 'info'); return; }
-    if (payload.channels.length > 12000 && !opts.confirmed) {
-      const okc = await A().confirmDialog(`Você tem ${fmtNum(payload.channels.length)} canais. Publicar listas muito grandes pode demorar e gerar dezenas de documentos no Firestore. Deseja continuar?`, { confirmText: 'Publicar mesmo assim', danger: false });
-      if (!okc) return;
-    }
-    const onProgress = opts.onProgress || (() => {});
-    try {
-      onProgress('Preparando dados...');
-      const json = JSON.stringify(payload);
-      const parts = [];
-      for (let i = 0; i < json.length; i += CHUNK_CHARS) parts.push(json.slice(i, i + CHUNK_CHARS));
-      if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para publicação (${parts.length} partes; máximo ${MAX_PARTS}). Remova canais ou publique uma lista menor.`);
-      const updatedAt = payload.publishedAt;
-      // 1) partes do catálogo
-      for (let i = 0; i < parts.length; i++) {
-        onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
-        await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, payload: parts[i], updatedAt, author: payload.author }, code);
+      code = String(code || '').trim();
+      if (!code) { A().toast('Informe o código de administrador para publicar.', 'err'); return null; }
+      const payload = packData();
+      const chSnapshot = A().db.channels.slice();
+      if (!payload.channels.length) { A().toast('Não há canais para publicar.', 'info'); return null; }
+      const onProgress = opts.onProgress || (() => {});
+      try {
+        onProgress(`Compactando ${fmtNum(payload.channels.length)} canais...`);
+        const encoded = await encodePayload(payload);
+        const parts = chunkStringBytes(encoded.data, CHUNK_BYTES);
+        if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para publicação (${parts.length} partes; máximo ${MAX_PARTS}). Remova canais ou publique uma lista menor.`);
+        const updatedAt = payload.publishedAt;
+        // 1) partes do catálogo (em paralelo moderado para não estourar cota/limites)
+        let done = 0;
+        await mapLimit(parts.map((_, i) => i), 4, async (i) => {
+          onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
+          await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt, author: payload.author }, code);
+          done++;
+          onProgress(`Publicando catálogo... ${done} de ${parts.length} partes`);
+        });
+        // remove partes antigas de uma versão maior (best-effort)
+        try {
+          const prev = await fsGet('meta', 5000).catch(() => null);
+          const prevParts = prev ? (Number(prev.parts) || 0) : 0;
+          for (let i = parts.length; i < prevParts; i++) {
+            try { await deleteDoc('catalog_part_' + i, code); } catch (_) {}
+          }
+        } catch (_) {}
+        // 2) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
+        if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+          onProgress('Salvando lista no servidor...');
+          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+        }
+        // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
+        onProgress('Publicando metadados...');
+        const meta = {
+          kind: 'meta', app: 'iptv-painel-standalone', version: 2, updatedAt, author: payload.author,
+          parts: parts.length, enc: encoded.enc, totalChannels: payload.channels.length,
+          totalSources: payload.sources.length, totalPlaylists: payload.playlists.length,
+          groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
+          payloadBytes: encoded.data.length,
+        };
+        await fsWrite('meta', meta, code);
+        state.meta = meta;
+        setAdminCode(code);
+        setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
+        state.lastCheck = new Date().toISOString();
+        A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s).`, 'ok', 5000);
+        hideBanner();
+        return meta;
+      } catch (e) {
+        A().toast('Falha ao publicar: ' + (e.message || e), 'err', 8000);
+        throw e;
+      } finally {
+        state.busy = false;
+        refreshCloudUI();
       }
-      // 2) metadados (por último, para os visitantes só verem versão completa)
-      onProgress('Publicando metadados...');
-      const meta = {
-        kind: 'meta', app: 'iptv-painel-standalone', version: 1, updatedAt, author: payload.author,
-        parts: parts.length, totalChannels: payload.channels.length,
-        totalSources: payload.sources.length, totalPlaylists: payload.playlists.length,
-        groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
-        payloadBytes: json.length,
-      };
-      // 2b) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
-      //     gravada ANTES de shared/meta, que é o marcador de "versão publicada".
-      if (window.IPTVServer && window.IPTVServer.saveListToServer) {
-        await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
-      }
-      // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
-      await fsWrite('meta', meta, code);
-      // 4) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
-      state.meta = meta;
-      setAdminCode(code);
-      setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
-      state.lastCheck = new Date().toISOString();
-      A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s).`, 'ok', 5000);
-      hideBanner();
-      return meta;
-    } catch (e) {
-      A().toast('Falha ao publicar: ' + (e.message || e), 'err', 6500);
-      throw e;
-    } finally {
-      state.busy = false;
-      refreshCloudUI();
-    }
     } catch (e) { state.busy = false; refreshCloudUI(); throw e; }
   }
 
   // ---------- Baixar / aplicar ----------
-  async function fetchShared() {
-    const meta = await fsGet('meta', 5000);
+  async function fetchShared(opts = {}) {
+    const meta = await fsGet('meta', 8000);
     if (!meta || meta.kind !== 'meta') return null;
     const parts = Math.max(1, Number(meta.parts) || 1);
     if (parts > MAX_PARTS) throw new Error('Metadados inválidos (partes demais).');
-    let json = '';
-    for (let i = 0; i < parts; i++) {
-      const p = await fsGet(`catalog_part_${i}`, 8000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} do catálogo compartilhado não encontrada.`);
-      json += p.payload;
-    }
+    const enc = meta.enc || 'raw';
+    const chunks = await mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+      const p = await fsGet(`catalog_part_${i}`, 15000);
+      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} do catálogo compartilhado não encontrada.`);
+      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+      return p.payload;
+    });
+    const joined = chunks.join('');
     let obj;
-    try { obj = JSON.parse(json); } catch (_) { throw new Error('Catálogo compartilhado corrompido.'); }
+    try { obj = await decodePayload(enc, joined); } catch (_) {
+      // compatibilidade: tentar formato antigo (JSON cru)
+      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Catálogo compartilhado corrompido.'); }
+    }
     return { meta, data: unpackPayload(obj) };
   }
   function applyShared(meta, data, opts = {}) {
@@ -235,11 +374,13 @@
   }
 
   async function pull(opts = {}) {
-    if (state.busy) { A().toast('Já existe uma operação na nuvem em andamento.', 'info'); return null; }
+    let waited = 0;
+    while (state.busy && waited < 15000) { await new Promise((r) => setTimeout(r, 150)); waited += 150; }
+    if (state.busy) { if (opts.manual) A().toast('Já existe uma operação na nuvem em andamento.', 'info'); return null; }
     state.busy = true;
     state.error = '';
     try {
-      const res = await fetchShared();
+      const res = await fetchShared({ onProgress: opts.onProgress });
       state.lastCheck = new Date().toISOString();
       if (!res) { state.meta = null; if (opts.manual) A().toast('Nenhum dado compartilhado publicado ainda.', 'info'); return null; }
       state.meta = res.meta;
@@ -376,7 +517,7 @@
     // busca inicial sem bloquear a UI
     setTimeout(() => { pull({}).catch(() => {}); }, 300);
   }
-  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet };
+  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, CHUNK_BYTES, MAX_PARTS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
