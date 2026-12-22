@@ -101,12 +101,57 @@
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // ---------- Realtime Database (espelho/fallback quando o Firestore está sem cota) ----------
+  const RTDB_BASE = 'https://iptv-cdc32-default-rtdb.firebaseio.com';
+  function rtdbUrl(key) { return `${RTDB_BASE}/shared/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(CFG.apiKey)}`; }
+  async function rtdbGet(key, timeoutMs = 10000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(rtdbUrl(key), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) return null;
+      const txt = await res.text();
+      if (!txt || txt === 'null') return null;
+      try { return JSON.parse(txt); } catch (_) { return null; }
+    } catch (_) { return null; } finally { clearTimeout(timer); }
+  }
+  async function rtdbPut(key, value, timeoutMs = 20000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(rtdbUrl(key), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value), signal: ctrl.signal });
+      if (!res.ok) { let d = ''; try { d = await res.text(); } catch (_) {} throw new Error('RTDB HTTP ' + res.status + (d ? ' — ' + d.slice(0, 120) : '')); }
+      return true;
+    } finally { clearTimeout(timer); }
+  }
+  /** Grava no RTDB com o esquema de código (grava com adminCode e remove em seguida). */
+  async function rtdbWrite(key, value, code) {
+    if (!code) { const e = new Error('Informe o código de administrador.'); e.code = 'NOCODE'; throw e; }
+    if (typeof value === 'string') {
+      await rtdbPut(key, { v: value, adminCode: code });
+      await rtdbPut(key, { v: value });
+      return;
+    }
+    await rtdbPut(key, Object.assign({}, value, { adminCode: code }));
+    await rtdbPut(key, value);
+  }
+  async function rtdbGetStr(key) { const r = await rtdbGet(key); if (r == null) return null; if (typeof r === 'string') return r; if (typeof r === 'object' && typeof r.v === 'string') return r.v; return null; }
+  async function rtdbDelete(key) {
+    // marca com adminCode e apaga (regra: data.adminCode == código)
+    const cur = await rtdbGet(key).catch(() => null);
+    if (cur == null) return false;
+    try { await rtdbPut(key, Object.assign({}, typeof cur === 'object' ? cur : { v: cur }, { adminCode: adminCode() })); } catch (_) {}
+    const res = await fetch(rtdbUrl(key), { method: 'DELETE' });
+    return res.ok;
+  }
+
   const A = () => window.IPTVApp;
   const esc = (s) => A().esc(s);
   const fmtNum = (n) => A().fmtNum(n);
   const $ = (sel, root = document) => root.querySelector(sel);
 
-  const state = { meta: null, busy: false, status: '', lastCheck: null, error: '' };
+  const state = { meta: null, busy: false, status: '', lastCheck: null, error: '', fsBlockedUntil: 0 };
+  function fsBlocked() { return state.fsBlockedUntil && Date.now() < state.fsBlockedUntil; }
 
   function adminCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (_) { return ''; } }
   function setAdminCode(v) { try { if (v) localStorage.setItem(CODE_KEY, v); else localStorage.removeItem(CODE_KEY); } catch (_) {} }
@@ -122,6 +167,7 @@
     return 'Firestore HTTP ' + status + (detail ? ' — ' + detail : '');
   }
   async function fsGet(id, timeoutMs = 8000, coll = SHARED_PATH, retries = 2) {
+    if (fsBlocked()) throw new Error('Firestore temporariamente indisponível (cota diária atingida).');
     let lastErr = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
       const ctrl = new AbortController();
@@ -133,6 +179,7 @@
         if (res.status === 429 || res.status === 500 || res.status === 503) {
           const txt = await res.text().catch(() => '');
           lastErr = new Error(httpErrMsg(res.status, txt));
+          if (res.status === 429) { state.fsBlockedUntil = Date.now() + 60000; throw lastErr; }
           if (attempt < retries) { await sleep(600 * (attempt + 1)); continue; }
           throw lastErr;
         }
@@ -174,6 +221,7 @@
     return { fields };
   }
   async function fsPatch(id, obj, coll = SHARED_PATH, retries = 2) {
+    if (fsBlocked()) throw new Error('Firestore temporariamente indisponível (cota diária atingida).');
     let lastErr = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
       const ctrl = new AbortController();
@@ -184,6 +232,7 @@
         if (res.status === 429 || res.status === 500 || res.status === 503) {
           const txt = await res.text().catch(() => '');
           lastErr = new Error(httpErrMsg(res.status, txt));
+          if (res.status === 429) { state.fsBlockedUntil = Date.now() + 60000; throw lastErr; }
           if (attempt < retries) { await sleep(700 * (attempt + 1)); continue; }
           throw lastErr;
         }
@@ -270,29 +319,6 @@
         const parts = chunkStringBytes(encoded.data, CHUNK_BYTES);
         if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para publicação (${parts.length} partes; máximo ${MAX_PARTS}). Remova canais ou publique uma lista menor.`);
         const updatedAt = payload.publishedAt;
-        // 1) partes do catálogo (em paralelo moderado para não estourar cota/limites)
-        let done = 0;
-        await mapLimit(parts.map((_, i) => i), 4, async (i) => {
-          onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
-          await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt, author: payload.author }, code);
-          done++;
-          onProgress(`Publicando catálogo... ${done} de ${parts.length} partes`);
-        });
-        // remove partes antigas de uma versão maior (best-effort)
-        try {
-          const prev = await fsGet('meta', 5000).catch(() => null);
-          const prevParts = prev ? (Number(prev.parts) || 0) : 0;
-          for (let i = parts.length; i < prevParts; i++) {
-            try { await deleteDoc('catalog_part_' + i, code); } catch (_) {}
-          }
-        } catch (_) {}
-        // 2) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
-        if (window.IPTVServer && window.IPTVServer.saveListToServer) {
-          onProgress('Salvando lista no servidor...');
-          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
-        }
-        // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
-        onProgress('Publicando metadados...');
         const meta = {
           kind: 'meta', app: 'iptv-painel-standalone', version: 2, updatedAt, author: payload.author,
           parts: parts.length, enc: encoded.enc, totalChannels: payload.channels.length,
@@ -300,12 +326,55 @@
           groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
           payloadBytes: encoded.data.length,
         };
-        await fsWrite('meta', meta, code);
+        let fsOk = false, fsErr = null;
+        // 1) Firestore (melhor esforço — pode falhar por cota/regra)
+        if (!fsBlocked()) try {
+          let done = 0;
+          await mapLimit(parts.map((_, i) => i), 4, async (i) => {
+            onProgress(`Publicando catálogo... parte ${i + 1} de ${parts.length}`);
+            await fsWrite(`catalog_part_${i}`, { kind: 'catalog_part', idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt, author: payload.author }, code);
+            done++;
+            onProgress(`Publicando catálogo... ${done} de ${parts.length} partes`);
+          });
+          try {
+            const prev = await fsGet('meta', 5000).catch(() => null);
+            const prevParts = prev ? (Number(prev.parts) || 0) : 0;
+            for (let i = parts.length; i < prevParts; i++) { try { await deleteDoc('catalog_part_' + i, code); } catch (_) {} }
+          } catch (_) {}
+          if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+            onProgress('Salvando lista no servidor...');
+            await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+          }
+          onProgress('Publicando metadados...');
+          await fsWrite('meta', meta, code);
+          fsOk = true;
+        } catch (e) { fsErr = e; }
+        if (fsBlocked() && !fsErr) fsErr = new Error('Firestore temporariamente indisponível (cota diária atingida).');
+        // 2) RTDB (espelho/fallback — funciona mesmo com o Firestore sem cota)
+        let rtdbOk = false, rtdbErr = null;
+        try {
+          onProgress('Publicando no Realtime Database...');
+          const prevMeta = await rtdbGet('catalog_meta').catch(() => null);
+          const prevParts = prevMeta ? (Number(prevMeta.parts) || 0) : 0;
+          for (let i = 0; i < parts.length; i++) {
+            onProgress(`Publicando catálogo (RTDB)... parte ${i + 1} de ${parts.length}`);
+            await rtdbWrite(`catalog_part_${i}`, parts[i], code);
+          }
+          for (let i = parts.length; i < prevParts; i++) { try { await rtdbDelete(`catalog_part_${i}`); } catch (_) {} }
+          if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+            await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+          }
+          await rtdbWrite('catalog_meta', meta, code);
+          rtdbOk = true;
+        } catch (e) { rtdbErr = e; }
+        if (!fsOk && !rtdbOk) throw new Error((fsErr && fsErr.message) || (rtdbErr && rtdbErr.message) || 'Falha ao publicar');
+        meta.storage = fsOk && rtdbOk ? 'firestore+rtdb' : (rtdbOk ? 'rtdb' : 'firestore');
+        if (rtdbOk && !fsOk) meta.fallbackReason = fsErr ? fsErr.message : '';
         state.meta = meta;
         setAdminCode(code);
         setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
         state.lastCheck = new Date().toISOString();
-        A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s).`, 'ok', 5000);
+        A().toast(`Publicado na nuvem: ${fmtNum(meta.totalChannels)} canais em ${parts.length} parte(s)${fsOk ? '' : ' (via RTDB — Firestore indisponível)'}.`, fsOk ? 'ok' : 'info', 5000);
         hideBanner();
         return meta;
       } catch (e) {
@@ -320,24 +389,55 @@
 
   // ---------- Baixar / aplicar ----------
   async function fetchShared(opts = {}) {
-    const meta = await fsGet('meta', 8000);
-    if (!meta || meta.kind !== 'meta') return null;
-    const parts = Math.max(1, Number(meta.parts) || 1);
-    if (parts > MAX_PARTS) throw new Error('Metadados inválidos (partes demais).');
-    const enc = meta.enc || 'raw';
-    const chunks = await mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
-      const p = await fsGet(`catalog_part_${i}`, 15000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} do catálogo compartilhado não encontrada.`);
-      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
-      return p.payload;
-    });
-    const joined = chunks.join('');
-    let obj;
-    try { obj = await decodePayload(enc, joined); } catch (_) {
-      // compatibilidade: tentar formato antigo (JSON cru)
-      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Catálogo compartilhado corrompido.'); }
-    }
-    return { meta, data: unpackPayload(obj) };
+    const loadFromFs = async () => {
+      const meta = await fsGet('meta', 8000);
+      if (!meta || meta.kind !== 'meta') return null;
+      const parts = Math.max(1, Number(meta.parts) || 1);
+      if (parts > MAX_PARTS) throw new Error('Metadados inválidos (partes demais).');
+      const enc = meta.enc || 'raw';
+      const chunks = await mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+        const p = await fsGet(`catalog_part_${i}`, 15000);
+        if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} do catálogo compartilhado não encontrada.`);
+        if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+        return p.payload;
+      });
+      const joined = chunks.join('');
+      let obj;
+      try { obj = await decodePayload(enc, joined); } catch (_) {
+        try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Catálogo compartilhado corrompido.'); }
+      }
+      return { meta, data: unpackPayload(obj) };
+    };
+    const loadFromRtdb = async () => {
+      const meta = await rtdbGet('catalog_meta');
+      if (!meta || meta.kind !== 'meta') return null;
+      const parts = Math.max(1, Number(meta.parts) || 1);
+      if (parts > MAX_PARTS) throw new Error('Metadados inválidos (partes demais).');
+      const enc = meta.enc || 'raw';
+      const chunks = await mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+        const p = await rtdbGetStr(`catalog_part_${i}`);
+        if (typeof p !== 'string') throw new Error(`Parte ${i + 1} de ${parts} do catálogo compartilhado (RTDB) não encontrada.`);
+        if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+        return p;
+      });
+      const joined = chunks.join('');
+      let obj;
+      try { obj = await decodePayload(enc, joined); } catch (_) {
+        try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Catálogo compartilhado corrompido (RTDB).'); }
+      }
+      return { meta, data: unpackPayload(obj) };
+    };
+    let fsErr = null;
+    if (!fsBlocked()) try {
+      const r = await loadFromFs();
+      if (r) return r;
+    } catch (e) { fsErr = e; }
+    try {
+      const r = await loadFromRtdb();
+      if (r) { r.meta = Object.assign({}, r.meta, { storage: 'rtdb' }); return r; }
+    } catch (e) { if (fsErr) throw fsErr; throw e; }
+    if (fsErr) throw fsErr;
+    return null;
   }
   function applyShared(meta, data, opts = {}) {
     const A1 = A();
@@ -517,7 +617,7 @@
     // busca inicial sem bloquear a UI
     setTimeout(() => { pull({}).catch(() => {}); }, 300);
   }
-  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, CHUNK_BYTES, MAX_PARTS };
+  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, _fsBlocked: fsBlocked, _rtdbGet: rtdbGet, _rtdbGetStr: rtdbGetStr, _rtdbWrite: rtdbWrite, _rtdbPut: rtdbPut, _rtdbDelete: rtdbDelete, CHUNK_BYTES, MAX_PARTS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

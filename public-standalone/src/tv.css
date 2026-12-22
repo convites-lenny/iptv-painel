@@ -1,0 +1,62 @@
+/* ---------- Lenny TV — Modo TV (10 pés) ---------- */
+.tv-page { display: flex; flex-direction: column; gap: 18px; }
+.tv-hero { position: relative; border-radius: 22px; padding: 18px 22px; border: 1px solid rgba(255, 138, 122, .32); background: radial-gradient(700px 320px at 85% -20%, rgba(255, 138, 122, .28), transparent 65%), radial-gradient(600px 300px at 0% 120%, rgba(179, 136, 255, .22), transparent 60%), linear-gradient(120deg, rgba(36, 21, 40, .96), rgba(58, 30, 52, .9)); box-shadow: 0 22px 60px rgba(0, 0, 0, .4); }
+.tv-hero-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tv-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; letter-spacing: -.3px; white-space: nowrap; }
+.tv-dot { width: 11px; height: 11px; border-radius: 50%; background: linear-gradient(135deg, var(--salmon), var(--lilac)); box-shadow: 0 0 14px rgba(255, 111, 97, .8); }
+.tv-tvbadge { font-size: 10px; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; background: rgba(255, 138, 122, .2); border: 1px solid rgba(255, 138, 122, .45); color: #ffe1d8; }
+.tv-tabs { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; justify-content: center; }
+.tv-tab { display: inline-flex; align-items: center; gap: 9px; padding: 12px 22px; border-radius: 16px; border: 2px solid transparent; background: rgba(18, 10, 19, .55); color: var(--muted); font-weight: 750; font-size: 17px; cursor: pointer; transition: transform .14s ease, background .14s ease, border-color .14s ease, color .14s ease; }
+.tv-tab svg { width: 22px; height: 22px; }
+.tv-tab:hover { color: var(--text); border-color: rgba(255, 138, 122, .4); }
+.tv-tab.on { color: #fff; background: linear-gradient(135deg, var(--salmon-2), var(--salmon) 45%, var(--lilac)); border-color: rgba(255, 255, 255, .28); box-shadow: 0 10px 26px rgba(255, 111, 97, .35); transform: translateY(-1px); }
+.tv-tab:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.tv-tab-count { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(0, 0, 0, .28); }
+.tv-tab.on .tv-tab-count { background: rgba(255, 255, 255, .22); }
+.tv-profile { font-size: 14px; font-weight: 650; padding: 8px 13px; border-radius: 20px; background: rgba(18, 10, 19, .55); border: 1px solid var(--border-2); white-space: nowrap; }
+.tv-hint { margin-top: 12px; font-size: 12.5px; color: #e6cfd8; }
+.tv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.tv-card { border-radius: 18px; border: 2px solid var(--border); background: linear-gradient(180deg, rgba(46, 26, 51, .92), rgba(22, 12, 26, .96)); color: var(--text); text-align: left; padding: 0; overflow: hidden; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.tv-card:hover, .tv-card:focus-visible { transform: translateY(-4px) scale(1.02); border-color: var(--salmon); box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 0 4px rgba(255, 111, 97, .22); outline: none; }
+.tv-art { position: relative; height: 132px; display: grid; place-items: center; background: radial-gradient(220px 120px at 50% 0%, rgba(179, 136, 255, .32), transparent 70%), linear-gradient(135deg, #341c38, #1c1020); overflow: hidden; }
+.tv-logo { max-width: 72%; max-height: 76%; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .55)); }
+.tv-fb { width: 100%; height: 100%; display: grid; place-items: center; font-size: 46px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--salmon), var(--salmon-2) 45%, var(--lilac)); }
+.tv-live { position: absolute; top: 10px; left: 10px; background: rgba(255, 60, 80, .95); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: .5px; }
+.tv-kind { position: absolute; top: 10px; right: 10px; background: rgba(18, 10, 19, .82); border: 1px solid rgba(255, 255, 255, .14); color: #ffe1d8; font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px; }
+.tv-play { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; color: #fff; background: linear-gradient(135deg, var(--salmon-2), var(--lilac)); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s; }
+.tv-card:hover .tv-play, .tv-card:focus-visible .tv-play { opacity: 1; transform: scale(1); }
+.tv-body { padding: 11px 13px 14px; }
+.tv-name { font-weight: 750; font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 36px; }
+.tv-sub { font-size: 11.5px; color: var(--muted-2); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.tv-more-wrap { display: flex; justify-content: center; padding: 6px 0 10px; }
+.tv-more { padding: 13px 26px; font-size: 15px; border-radius: 14px; }
+
+/* Modo TV: amplia player e painel */
+body.tv-mode .pv-now-title { font-size: 20px; }
+body.tv-mode .pv-now-sub { font-size: 13px; }
+body.tv-mode .pv-controls { padding: 10px 14px 12px; }
+body.tv-mode .pv-btn { height: 46px; }
+body.tv-mode .pv-btn svg { width: 22px; height: 22px; }
+body.tv-mode .pv-btn-main { height: 52px; width: 60px; }
+body.tv-mode .pv-time { font-size: 14px; }
+body.tv-mode .pv-seek { height: 10px; }
+body.tv-mode .pv-item { height: 46px; }
+body.tv-mode .pv-group-head { height: 46px; font-size: 15px; }
+body.tv-mode .tv-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+body.tv-mode .tv-card .tv-art { height: 156px; }
+body.tv-mode .tv-card .tv-name { font-size: 17px; }
+body.tv-mode .tv-tab { font-size: 19px; padding: 14px 26px; }
+
+@media (max-width: 860px) {
+  .tv-hero { padding: 14px; border-radius: 16px; }
+  .tv-brand { font-size: 16px; }
+  .tv-tabs { justify-content: flex-start; gap: 8px; }
+  .tv-tab { font-size: 14px; padding: 10px 14px; border-radius: 13px; }
+  .tv-tab svg { width: 18px; height: 18px; }
+  .tv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tv-art { height: 104px; }
+  .tv-name { font-size: 12.5px; min-height: 31px; }
+  .tv-profile { display: none; }
+  .tv-hint { font-size: 11.5px; }
+}

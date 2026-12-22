@@ -62,33 +62,72 @@
   async function writeIndex(lists, code) {
     await C()._fsWrite('library', { lists: JSON.stringify(lists), updatedAt: new Date().toISOString() }, code, 'shared');
   }
-  async function listServerLists() {
+  async function readIndexRtdb() {
     try {
-      const idx = await readIndex();
-      const clean = idx.filter((l) => l && l.id && !l.adminCode);
-      S.error = '';
-      return clean.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-    } catch (e) { S.error = e.message || String(e); return []; }
+      const raw = await C()._rtdbGetStr('library');
+      if (!raw) return [];
+      const a = JSON.parse(raw);
+      return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+  }
+  async function writeIndexRtdb(lists, code) {
+    await C()._rtdbWrite('library', JSON.stringify(lists), code);
+  }
+  async function listServerLists() {
+    let fsIdx = [], rtdbIdx = [];
+    if (!C()._fsBlocked()) { try { fsIdx = await readIndex(); } catch (e) { fsIdx = []; } }
+    try { rtdbIdx = await readIndexRtdb(); } catch (e) { rtdbIdx = []; }
+    // mescla os dois índices, mantendo a versão mais recente de cada lista
+    const map = new Map();
+    for (const l of fsIdx.concat(rtdbIdx)) {
+      if (!l || !l.id || l.adminCode) continue;
+      const cur = map.get(l.id);
+      if (!cur || String(l.updatedAt || '') >= String(cur.updatedAt || '')) map.set(l.id, l);
+    }
+    S.error = '';
+    return Array.from(map.values()).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   }
 
   async function fetchListData(id, opts = {}) {
-    const meta = await getDoc(LISTS, id);
-    if (!meta) throw new Error('Lista não encontrada no servidor');
-    const parts = Math.max(1, Number(meta.parts) || 1);
-    if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
-    const enc = meta.enc || 'raw';
-    const chunks = await C()._mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
-      const p = await getDoc(PARTS, `${id}_part_${i}`, 15000);
-      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} da lista não encontrada.`);
-      if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
-      return p.payload;
-    });
-    const joined = chunks.join('');
-    let obj;
-    try { obj = await C()._decodePayload(enc, joined); } catch (_) {
-      try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Conteúdo da lista corrompido'); }
+    const decode = async (meta, chunks) => {
+      const joined = chunks.join('');
+      let obj;
+      try { obj = await C()._decodePayload(meta.enc || 'raw', joined); } catch (_) {
+        try { obj = JSON.parse(joined); } catch (e2) { throw new Error('Conteúdo da lista corrompido'); }
+      }
+      return { meta, data: C()._unpackPayload(obj) };
+    };
+    // 1) Firestore
+    let fsErr = null;
+    try {
+      const meta = await getDoc(LISTS, id);
+      if (meta) {
+        const parts = Math.max(1, Number(meta.parts) || 1);
+        if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
+        const chunks = await C()._mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+          const p = await getDoc(PARTS, `${id}_part_${i}`, 15000);
+          if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} de ${parts} da lista não encontrada.`);
+          if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+          return p.payload;
+        });
+        return await decode(meta, chunks);
+      }
+    } catch (e) { fsErr = e; }
+    // 2) RTDB (fallback / espelho)
+    const metaR = await C()._rtdbGet(`listmeta_${id}`);
+    if (metaR) {
+      const parts = Math.max(1, Number(metaR.parts) || 1);
+      if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
+      const chunks = await C()._mapLimit(Array.from({ length: parts }, (_, i) => i), 4, async (i) => {
+        const p = await C()._rtdbGetStr(`listpart_${id}_${i}`);
+        if (typeof p !== 'string') throw new Error(`Parte ${i + 1} de ${parts} da lista (RTDB) não encontrada.`);
+        if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts }); } catch (_) {} }
+        return p;
+      });
+      return await decode(Object.assign({}, metaR, { storage: 'rtdb' }), chunks);
     }
-    return { meta, data: C()._unpackPayload(obj) };
+    if (fsErr) throw fsErr;
+    throw new Error('Lista não encontrada no servidor');
   }
 
   function statusFromChannels(channels) {
@@ -109,36 +148,53 @@
       v: 1, id: listId, name: name || 'Lista', origin: origin || 'upload', updatedAt: new Date().toISOString(),
       channels: channels.filter((c) => c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
     };
-    const old = await getDoc(LISTS, listId).catch(() => null);
-    const oldParts = old ? (Number(old.parts) || 0) : 0;
     const updatedAt = payload.updatedAt;
     const encoded = await C()._encodePayload(payload);
     const parts = C()._chunkBytes(encoded.data, CHUNK);
     if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
-    let done = 0;
-    await C()._mapLimit(parts.map((_, i) => i), 4, async (i) => {
-      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt }, code);
-      done++;
-      if (opts.onProgress) { try { opts.onProgress({ done, total: parts.length }); } catch (_) {} }
-    });
-    // remove partes antigas excedentes
-    for (let i = parts.length; i < oldParts; i++) {
-      try { await deleteDoc(PARTS, `${listId}_part_${i}`, code); } catch (_) {}
-    }
     const meta = {
       id: listId, name: name || 'Lista', origin: origin || 'upload', sourceType: sourceType || 'upload',
-      author: author || 'Administrador', createdAt: (old && old.createdAt) || updatedAt, updatedAt,
+      author: author || 'Administrador', createdAt: updatedAt, updatedAt,
       channelCount: payload.channels.length, groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
       parts: parts.length, enc: encoded.enc, payloadBytes: encoded.data.length, status: statusFromChannels(channels),
       isPublic: true, localSourceId: localSourceId || '',
     };
-    await writeDoc(LISTS, listId, meta, code);
-    // atualiza o índice shared/library
-    const idx = await readIndex();
-    const cleanMeta = Object.assign({}, meta); delete cleanMeta.adminCode;
-    const next = idx.filter((l) => l && l.id !== listId && !l.adminCode);
-    next.push(cleanMeta);
-    await writeIndex(next, code);
+    let fsOk = false, fsErr = null;
+    if (!C()._fsBlocked()) try {
+      const old = await getDoc(LISTS, listId).catch(() => null);
+      const oldParts = old ? (Number(old.parts) || 0) : 0;
+      if (old && old.createdAt) meta.createdAt = old.createdAt;
+      let done = 0;
+      await C()._mapLimit(parts.map((_, i) => i), 4, async (i) => {
+        await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, enc: encoded.enc, payload: parts[i], updatedAt }, code);
+        done++;
+        if (opts.onProgress) { try { opts.onProgress({ done, total: parts.length }); } catch (_) {} }
+      });
+      for (let i = parts.length; i < oldParts; i++) { try { await deleteDoc(PARTS, `${listId}_part_${i}`, code); } catch (_) {} }
+      await writeDoc(LISTS, listId, meta, code);
+      const idx = await listServerLists();
+      const next = idx.filter((l) => l && l.id !== listId && !l.adminCode); next.push(meta);
+      await writeIndex(next, code);
+      fsOk = true;
+    } catch (e) { fsErr = e; }
+    let rtdbOk = false, rtdbErr = null;
+    try {
+      const oldR = await C()._rtdbGet(`listmeta_${listId}`).catch(() => null);
+      const oldParts = oldR ? (Number(oldR.parts) || 0) : 0;
+      if (oldR && oldR.createdAt) meta.createdAt = oldR.createdAt;
+      for (let i = 0; i < parts.length; i++) {
+        await C()._rtdbWrite(`listpart_${listId}_${i}`, parts[i], code);
+        if (opts.onProgress) { try { opts.onProgress({ done: i + 1, total: parts.length }); } catch (_) {} }
+      }
+      for (let i = parts.length; i < oldParts; i++) { try { await C()._rtdbDelete(`listpart_${listId}_${i}`); } catch (_) {} }
+      await C()._rtdbWrite(`listmeta_${listId}`, meta, code);
+      const idx = await listServerLists();
+      const next = idx.filter((l) => l && l.id !== listId && !l.adminCode); next.push(meta);
+      await writeIndexRtdb(next, code);
+      rtdbOk = true;
+    } catch (e) { rtdbErr = e; }
+    if (!fsOk && !rtdbOk) throw new Error((fsErr && fsErr.message) || (rtdbErr && rtdbErr.message) || 'Falha ao salvar lista no servidor');
+    meta.storage = fsOk && rtdbOk ? 'firestore+rtdb' : (rtdbOk ? 'rtdb' : 'firestore');
     S.loaded = false;
     return meta;
   }
@@ -146,22 +202,43 @@
   async function deleteListFromServer(id, codeArg) {
     const code = codeArg || C().adminCode();
     if (!code) { const e = new Error('Informe o código de administrador para apagar.'); e.code = 'NOCODE'; throw e; }
-    const meta = await getDoc(LISTS, id).catch(() => null);
-    const parts = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
-    for (let i = 0; i < parts; i++) {
-      try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; }
-    }
-    await deleteDoc(LISTS, id, code);
+    let fsErr = null, rtdbOk = false;
+    // Firestore (melhor esforço)
+    if (!C()._fsBlocked()) try {
+      const meta = await getDoc(LISTS, id).catch(() => null);
+      const parts = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
+      for (let i = 0; i < parts; i++) { try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; } }
+      await deleteDoc(LISTS, id, code);
+      const idx = await listServerLists();
+      await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
+    } catch (e) { fsErr = e; }
+    // RTDB
+    try {
+      const metaR = await C()._rtdbGet(`listmeta_${id}`).catch(() => null);
+      const partsR = metaR ? Math.max(0, Number(metaR.parts) || 0) : 0;
+      for (let i = 0; i < partsR; i++) { try { await C()._rtdbDelete(`listpart_${id}_${i}`); } catch (_) {} }
+      if (metaR) await C()._rtdbDelete(`listmeta_${id}`);
+      const idxR = await listServerLists();
+      await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode), code);
+      rtdbOk = true;
+    } catch (e) { if (!fsErr) throw e; }
+    if (fsErr && !rtdbOk) throw fsErr;
     setApplied(id, '');
-    const idx = await readIndex();
-    await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
     // se for o catálogo compartilhado, remove também shared/meta e partes antigas
     if (id === 'shared-catalog') {
-      const sm = await getDoc('shared', 'meta').catch(() => null);
-      const sp = sm ? (Number(sm.parts) || 0) : 0;
-      for (let i = 0; i < sp; i++) { try { await deleteDoc('shared', `catalog_part_${i}`, code); } catch (_) {} }
-      try { await deleteDoc('shared', 'meta', code); } catch (_) {}
-      try { await deleteDoc('shared', 'library', code); } catch (_) {}
+      try {
+        const sm = await getDoc('shared', 'meta').catch(() => null);
+        const sp = sm ? (Number(sm.parts) || 0) : 0;
+        for (let i = 0; i < sp; i++) { try { await deleteDoc('shared', `catalog_part_${i}`, code); } catch (_) {} }
+        try { await deleteDoc('shared', 'meta', code); } catch (_) {}
+        try { await deleteDoc('shared', 'library', code); } catch (_) {}
+      } catch (_) {}
+      try {
+        const rm = await C()._rtdbGet('catalog_meta').catch(() => null);
+        const rp = rm ? (Number(rm.parts) || 0) : 0;
+        for (let i = 0; i < rp; i++) { try { await C()._rtdbDelete(`catalog_part_${i}`); } catch (_) {} }
+        if (rm) await C()._rtdbDelete('catalog_meta');
+      } catch (_) {}
     }
     S.loaded = false;
     return true;
@@ -174,11 +251,28 @@
     if (!meta) throw new Error('Lista não encontrada');
     const clean = Object.assign({}, meta); delete clean.adminCode;
     clean.name = newName; clean.updatedAt = new Date().toISOString();
-    await writeDoc(LISTS, id, clean, code);
-    const idx = await readIndex();
-    const next = idx.filter((l) => l && l.id !== id && !l.adminCode);
-    next.push(clean);
-    await writeIndex(next, code);
+    let ok = false;
+    if (!C()._fsBlocked()) try {
+      await writeDoc(LISTS, id, clean, code);
+      const idx = await readIndex();
+      const next = idx.filter((l) => l && l.id !== id && !l.adminCode);
+      next.push(clean);
+      await writeIndex(next, code);
+      ok = true;
+    } catch (e) {
+      const rm = await C()._rtdbGet(`listmeta_${id}`).catch(() => null);
+      if (!rm) throw e;
+      await C()._rtdbWrite(`listmeta_${id}`, clean, code);
+      const idxR = await readIndexRtdb();
+      await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode).concat([clean]), code);
+      ok = true;
+    }
+    if (ok) {
+      try {
+        const rm = await C()._rtdbGet(`listmeta_${id}`).catch(() => null);
+        if (rm) { await C()._rtdbWrite(`listmeta_${id}`, clean, code); const idxR = await readIndexRtdb(); await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode).concat([clean]), code); }
+      } catch (_) {}
+    }
     S.loaded = false;
     return clean;
   }

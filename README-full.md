@@ -195,6 +195,22 @@ Problemas encontrados e corrigidos no caminho de publicação/leitura em nuvem e
 
 **Medido (Chromium headless, Firestore simulado com limite real de 1 MiB/doc):** 75.000 canais importados em ~1,0 s, persistidos no IndexedDB, publicados em 2 partes gzip (700 KB + 463 KB), visitante em outro contexto recebe os 75.000 em ~2,3 s; 100.000 canais (22,9 MB, acentos, 80 séries × 125 episódios) importados em ~2,3 s, salvos no servidor em 3 partes (~1,5 s) e relidos com 100.000 itens; visitante com 75k + 100k = 175.843 canais em ~3,9 s, reload mantendo a contagem exata; exclusão remove doc, partes e índice.
 
+## 📺 Modo TV (interface 10 pés)
+
+Nova aba **Modo TV** (sidebar) e tela dedicada, pensada para TV box / Smart TV / controle remoto:
+
+- **Abas grandes e claras:** **TV** (canais ao vivo), **Filmes** e **Séries**, cada uma com contagem e ícone; a aba ativa usa o gradiente salmão→lilás. Foco visível (anel de 3px) e navegação espacial com as **setas + Enter**; **Esc** volta para a Home.
+- **Capas/logos grandes** em grade (210–250px por card, maiores ainda em `body.tv-mode`), selo AO VIVO / FILME / SÉRIE, botão ▶ que aparece no foco, nome e grupo legíveis.
+- **Séries** abrem o detalhe (temporadas/episódios) já visto na aba Séries; canais e filmes abrem direto no **Player**, que no Modo TV fica com tipografia e controles ampliados (títulos 20px, botões 46–52px, barra de progresso 10px).
+- O botão 📺 do topo continua alternando o `tv-mode` (aumenta fontes/controles em todo o painel); o card “Modo TV” da Home leva direto à tela nova.
+
+## ☁️ Armazenamento em nuvem: Firestore + Realtime Database
+
+- **Firestore (banco `iptv`)** continua sendo o armazenamento principal (coleção `shared` para o catálogo, `lists`/`list_parts` para as listas, índice em `shared/library`), com partes de **700.000 bytes UTF-8**, até **300 partes** e **gzip+base64** (`CompressionStream`, fallback JSON cru) — 75 mil canais cabem em ~2 partes, 100 mil em ~3.
+- **Realtime Database (`iptv-cdc32-default-rtdb`) como espelho/fallback automático:** cada publicação e cada lista salva também são gravadas no RTDB (`/shared/catalog_meta`, `/shared/catalog_part_N`, `/shared/listmeta_<id>`, `/shared/listpart_<id>_N`, `/shared/library`). Se o Firestore falhar (cota diária 429, 403, rede), o painel grava/lê do RTDB sem interromper o usuário — e os visitantes recebem o catálogo e as listas mesmo assim. As regras do RTDB seguem o mesmo esquema do Firestore (leitura pública só de documentos sem `adminCode`; escrita/exclusão exigem o código de admin, que é removido logo após a gravação).
+- **Circuit breaker de cota:** ao receber 429 do Firestore, as tentativas seguintes são evitadas por 60s (evita lentidão e mensagens repetidas) e o caminho RTDB é usado direto.
+- **Estado de sincronização:** Configurações → Nuvem mostra nº de canais, partes, autor, última publicação e se este navegador já aplicou a versão; a aba **Servidor** lista todas as listas (Firestore + RTDB mesclados por `updatedAt`), com status, usar/baixar/renomear/atualizar/apagar (apagar remove doc, partes e índice nos dois armazenamentos).
+
 ## 🎬 Séries estilo Netflix (série → temporada → episódios)
 
 A aba **Séries** (e a fileira de capas na Home) agrupa automaticamente episódios soltos da sua lista:

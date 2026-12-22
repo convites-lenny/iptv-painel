@@ -242,7 +242,7 @@
     const hgp = $('#heroGoPlayer', view); if (hgp) hgp.onclick = () => A1.navigate('player');
     const qf = $('#qFavs', view); if (qf) qf.onclick = () => { Object.assign(A1.state.channels, { favoritesOnly: true, search: '', group: '', type: '', status: '', page: 1 }); A1.navigate('canais'); };
     const qh = $('#qHistory', view); if (qh) qh.onclick = () => { A1.navigate('player'); };
-    const qt = $('#qTvMode', view); if (qt) qt.onclick = () => { toggleTvMode(); renderHome(view); };
+    const qt = $('#qTvMode', view); if (qt) qt.onclick = () => { A1.navigate('tv'); };
     const sp = $('#homeSwitchProfile', view); if (sp) sp.onclick = () => openProfilesModal();
     view.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => { homeState.rowLimit += 18; renderHome(view); });
     view.querySelectorAll('[data-serie-open]').forEach((b) => b.onclick = () => { if (window.IPTVSeries) window.IPTVSeries.open(b.dataset.serieOpen); });
