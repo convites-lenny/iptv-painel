@@ -159,14 +159,14 @@
         groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
         payloadBytes: json.length,
       };
+      // 2b) biblioteca de listas no servidor: shared-catalog (mesmo snapshot de canais)
+      //     gravada ANTES de shared/meta, que é o marcador de "versão publicada".
+      if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+        await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+      }
+      // 3) metadados por último: visitantes só passam a ver a nova versão quando tudo está consistente
       await fsWrite('meta', meta, code);
-      // mantém também a biblioteca de listas no servidor (catálogo compartilhado como lista)
-      try {
-        if (window.IPTVServer && window.IPTVServer.saveListToServer) {
-          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
-        }
-      } catch (_) {}
-      // 3) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
+      // 4) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
       state.meta = meta;
       setAdminCode(code);
       setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
