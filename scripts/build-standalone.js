@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Monta a versão em arquivo único (public-standalone/iptv-painel.html)
+ * a partir de public-standalone/src/* e do snapshot data/db.json.
+ * Uso: node scripts/build-standalone.js
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = path.join(ROOT, 'public-standalone', 'src');
+const OUT = path.join(ROOT, 'public-standalone', 'iptv-painel.html');
+
+function read(p) { return fs.readFileSync(p, 'utf8'); }
+
+const db = JSON.parse(read(path.join(ROOT, 'data', 'db.json')));
+const sources = db.sources.map((s) => ({
+  id: s.id, name: s.name, type: s.type, url: s.url || '', enabled: s.enabled !== false,
+  note: s.note || '', lastRefreshAt: s.lastRefreshAt || null, addedAt: s.addedAt || null,
+}));
+const channels = db.channels
+  .filter((c) => c.kind !== 'adult')
+  .map((c) => ({
+    id: c.id, name: c.name, url: c.url, logo: c.logo || '', group: c.group || 'Sem grupo',
+    type: c.kind || 'live', source: c.source || '', sourceId: c.sourceId || '',
+    tvgId: c.tvgId || '', blocked: !!c.blocked,
+  }));
+const seed = JSON.stringify({ sources, channels }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+const css = read(path.join(SRC, 'style.css')) + '\n' + read(path.join(SRC, 'extra.css')) + '\n' + read(path.join(SRC, 'player.css')) + '\n' + read(path.join(SRC, 'cloud.css')) + '\n' + read(path.join(SRC, 'premium.css'));
+const qr = read(path.join(SRC, 'qr.js'));
+const parsers = read(path.join(SRC, 'parsers.js'));
+const app = read(path.join(SRC, 'app.js'));
+const player = read(path.join(SRC, 'player.js'));
+const cloud = read(path.join(SRC, 'cloud.js'));
+const server = read(path.join(SRC, 'serverlists.js'));
+const premium = read(path.join(SRC, 'premium.js'));
+const ai = read(path.join(SRC, 'ai.js'));
+let html = read(path.join(SRC, 'template.html'));
+const parts = { '{{CSS}}': css, '{{SEED}}': seed, '{{QR}}': qr, '{{PARSERS}}': parsers, '{{APP}}': app, '{{PLAYER}}': player, '{{CLOUD}}': cloud, '{{SERVER}}': server, '{{PREMIUM}}': premium, '{{AI}}': ai };
+for (const [k, v] of Object.entries(parts)) {
+  if (!html.includes(k)) throw new Error('Placeholder ausente no template: ' + k);
+  html = html.split(k).join(v);
+}
+// sanity: nenhum placeholder restante
+if (/\{\{(CSS|SEED|QR|PARSERS|APP|PLAYER|CLOUD|SERVER|PREMIUM|AI)\}\}/.test(html)) throw new Error('Placeholder não substituído');
+fs.writeFileSync(OUT, html, 'utf8');
+console.log(`Gerado ${OUT} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB) — ${channels.length} canais, ${sources.length} fontes`);
+// No repositório de deploy (tem scripts/deploy.sh), atualiza também o index.html da raiz
+const siteIndex = path.join(ROOT, 'index.html');
+if (fs.existsSync(path.join(ROOT, 'scripts', 'deploy.sh'))) {
+  fs.writeFileSync(siteIndex, html, 'utf8');
+  console.log(`Atualizado ${siteIndex}`);
+}

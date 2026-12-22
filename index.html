@@ -555,6 +555,157 @@ a.btn { text-decoration: none; }
 .cloud-status .row { flex-wrap: wrap; }
 @media (max-width: 860px) { .cloud-banner { padding: 0 14px; } }
 
+/* ---------- Premium: Home, perfis, modo TV, mini-player, busca global ---------- */
+:root { --accent: #ff4d8d; --accent-2: #7c6cff; --glass: rgba(16, 22, 46, .72); }
+body { background: radial-gradient(1100px 650px at 90% -10%, rgba(255, 77, 141, .10), transparent 60%), radial-gradient(1000px 700px at -10% 10%, rgba(124, 108, 255, .20), transparent 60%), radial-gradient(900px 600px at 50% 110%, rgba(45, 212, 255, .10), transparent 55%), var(--bg); }
+
+.topbar-search { position: relative; flex: 1; max-width: 460px; margin: 0 8px; }
+.topbar-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted-2); pointer-events: none; }
+.topbar-search input { padding-left: 34px; background: rgba(12, 17, 38, .8); }
+.gsearch-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60; background: #10162e; border: 1px solid var(--border-2); border-radius: 14px; box-shadow: var(--shadow); max-height: 420px; overflow-y: auto; padding: 6px; }
+.gsearch-results.hidden { display: none; }
+.gs-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 9px; cursor: pointer; width: 100%; text-align: left; background: transparent; border: none; color: var(--text); }
+.gs-item:hover, .gs-item:focus-visible { background: rgba(124, 108, 255, .16); outline: none; }
+.gs-item .gs-logo { width: 30px; height: 30px; border-radius: 7px; object-fit: contain; background: #0c1126; border: 1px solid var(--border); padding: 2px; flex-shrink: 0; }
+.gs-item .gs-fb { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: linear-gradient(135deg, rgba(124, 108, 255, .35), rgba(45, 212, 255, .2)); flex-shrink: 0; }
+.gs-meta { min-width: 0; flex: 1; }
+.gs-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-sub { font-size: 10.5px; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-foot { padding: 7px 9px; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 4px; }
+.gs-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+.profile-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 20px; border: 1px solid var(--border-2); background: rgba(12, 17, 38, .8); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600; }
+.profile-chip:hover { border-color: var(--primary); }
+.profile-chip .pav { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), var(--accent)); font-size: 13px; }
+.icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--border); background: rgba(12, 17, 38, .8); color: var(--text); cursor: pointer; }
+.icon-btn:hover { border-color: var(--primary); color: #fff; }
+.icon-btn.on { background: rgba(255, 77, 141, .18); border-color: var(--accent); color: #fff; }
+
+/* Home */
+.home { display: flex; flex-direction: column; gap: 22px; }
+.home-hero { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid rgba(124, 108, 255, .3); padding: 30px 30px 28px; min-height: 250px; display: flex; align-items: flex-end; background: linear-gradient(110deg, rgba(18, 24, 54, .96) 0%, rgba(30, 24, 66, .88) 45%, rgba(80, 30, 90, .55) 100%); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+.home-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(520px 300px at 82% 20%, rgba(255, 77, 141, .28), transparent 65%), radial-gradient(480px 280px at 60% 90%, rgba(45, 212, 255, .16), transparent 60%); pointer-events: none; }
+.home-hero-content { position: relative; z-index: 2; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; width: 100%; }
+.home-hero-logo { width: 112px; height: 112px; border-radius: 20px; background: rgba(8, 12, 28, .75); border: 1px solid rgba(255, 255, 255, .12); display: grid; place-items: center; padding: 10px; flex-shrink: 0; box-shadow: 0 12px 34px rgba(0, 0, 0, .45); }
+.home-hero-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.home-hero-logo .fb { font-size: 40px; font-weight: 800; color: #dfe4ff; }
+.home-hero-text { flex: 1; min-width: 240px; }
+.home-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #ffd1e2; background: rgba(255, 77, 141, .18); border: 1px solid rgba(255, 77, 141, .35); padding: 3px 10px; border-radius: 20px; margin-bottom: 10px; font-weight: 700; }
+.home-hero h2 { margin: 0 0 6px; font-size: 32px; line-height: 1.1; letter-spacing: -.6px; font-weight: 800; }
+.home-hero .hero-meta { color: #c9d1f5; font-size: 13px; margin-bottom: 14px; }
+.home-hero .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-hero { padding: 11px 18px; border-radius: 12px; font-size: 14px; }
+.btn-glass { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); color: #fff; }
+.btn-glass:hover { background: rgba(255, 255, 255, .15); }
+
+.home-onboard { border: 1px solid rgba(45, 212, 255, .32); background: linear-gradient(120deg, rgba(45, 212, 255, .1), rgba(124, 108, 255, .12)); border-radius: 18px; padding: 16px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.home-onboard .ob-ico { font-size: 28px; }
+.home-onboard h3 { margin: 0 0 2px; font-size: 15px; }
+.home-onboard .ob-steps { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.home-onboard .ob-dot { width: 22px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .15); }
+.home-onboard .ob-dot.on { background: var(--cyan); }
+
+.home-quick { display: flex; gap: 10px; flex-wrap: wrap; }
+.home-quick .qcard { flex: 1 1 170px; display: flex; align-items: center; gap: 11px; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--border); background: linear-gradient(180deg, rgba(21, 28, 58, .85), rgba(16, 22, 46, .9)); cursor: pointer; color: var(--text); text-align: left; transition: transform .15s, border-color .15s; }
+.home-quick .qcard:hover { transform: translateY(-2px); border-color: rgba(124, 108, 255, .55); }
+.home-quick .qico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: rgba(124, 108, 255, .18); flex-shrink: 0; }
+.home-quick .qt { font-weight: 700; font-size: 13px; }
+.home-quick .qs { font-size: 11px; color: var(--muted-2); }
+
+.home-row { display: flex; flex-direction: column; gap: 10px; }
+.home-row-head { display: flex; align-items: center; gap: 10px; }
+.home-row-head h3 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.2px; }
+.home-row-head .count { font-size: 11.5px; color: var(--muted-2); background: var(--panel-3); padding: 1px 8px; border-radius: 20px; }
+.home-row-head .spacer { flex: 1; }
+.home-row-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.home-card { flex: 0 0 176px; width: 176px; scroll-snap-align: start; border-radius: 15px; border: 1px solid var(--border); background: linear-gradient(180deg, rgba(21, 28, 58, .9), rgba(13, 18, 40, .95)); cursor: pointer; color: var(--text); text-align: left; padding: 0; overflow: hidden; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; position: relative; }
+.home-card:hover, .home-card:focus-visible { transform: translateY(-4px) scale(1.015); border-color: rgba(124, 108, 255, .65); box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(124, 108, 255, .25); outline: none; }
+.home-card .hc-art { height: 102px; display: grid; place-items: center; background: radial-gradient(180px 90px at 50% 0%, rgba(124, 108, 255, .32), transparent 70%), linear-gradient(135deg, #131a3a, #0d1229); position: relative; overflow: hidden; }
+.home-card .hc-art img { max-width: 72%; max-height: 76%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+.home-card .hc-art .fb { font-size: 32px; font-weight: 800; color: #cfd6ff; }
+.home-card .hc-live { position: absolute; top: 8px; left: 8px; background: rgba(255, 60, 80, .92); color: #fff; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: .4px; }
+.home-card .hc-kind { position: absolute; top: 8px; right: 8px; background: rgba(8, 12, 28, .75); color: #c9d1f5; font-size: 9.5px; padding: 2px 6px; border-radius: 5px; }
+.home-card .hc-body { padding: 9px 10px 11px; }
+.home-card .hc-name { font-weight: 650; font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 31px; }
+.home-card .hc-sub { font-size: 10.5px; color: var(--muted-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-card .hc-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .12); }
+.home-card .hc-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--primary)); }
+.home-empty-row { font-size: 12.5px; color: var(--muted-2); padding: 6px 2px; }
+.home-more { border: 1px dashed var(--border-2); background: transparent; color: var(--muted); border-radius: 10px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+.home-more:hover { color: var(--text); border-color: var(--primary); }
+
+.home-stats { display: flex; flex-direction: column; gap: 14px; }
+.home-section-title { font-size: 15px; font-weight: 750; margin: 4px 0 0; display: flex; align-items: center; gap: 8px; }
+
+/* Modo TV (10 pés) */
+body.tv-mode { font-size: 18px; }
+body.tv-mode .sidebar { width: 280px; }
+body.tv-mode .main { margin-left: 280px; }
+body.tv-mode .nav-item { font-size: 17px; padding: 14px 16px; }
+body.tv-mode .nav-item svg { width: 22px; height: 22px; }
+body.tv-mode .topbar { height: 78px; }
+body.tv-mode .topbar h1 { font-size: 25px; }
+body.tv-mode .content { max-width: 1700px; padding: 30px 34px 70px; }
+body.tv-mode .home-hero h2 { font-size: 42px; }
+body.tv-mode .home-card { flex-basis: 250px; width: 250px; }
+body.tv-mode .home-card .hc-art { height: 140px; }
+body.tv-mode .home-card .hc-name { font-size: 16px; min-height: 40px; }
+body.tv-mode .home-card .hc-sub { font-size: 12.5px; }
+body.tv-mode .home-row-head h3 { font-size: 22px; }
+body.tv-mode .btn { padding: 12px 18px; font-size: 16px; }
+body.tv-mode .home-card:focus-visible, body.tv-mode .btn:focus-visible, body.tv-mode .nav-item:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+@media (max-width: 860px) { body.tv-mode .main { margin-left: 0; } }
+.tv-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(255, 77, 141, .16); border: 1px solid rgba(255, 77, 141, .4); color: #ffd1e2; }
+
+/* Mini-player flutuante */
+#miniPlayer { position: fixed; right: 18px; bottom: 18px; z-index: 110; width: 300px; background: #0d1228; border: 1px solid var(--border-2); border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); overflow: hidden; }
+#miniPlayer.hidden { display: none; }
+#miniPlayer .mini-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12px; font-weight: 650; }
+#miniPlayer .mini-head .mt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#miniPlayer .mini-head button { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 7px; display: inline-grid; place-items: center; }
+#miniPlayer .mini-head button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+#miniPlayer video { width: 100%; height: 168px; background: #000; display: block; object-fit: contain; }
+@media (max-width: 600px) { #miniPlayer { right: 8px; left: 8px; width: auto; bottom: 8px; } #miniPlayer video { height: 150px; } }
+
+/* Player premium extras */
+.pv-stats-panel { position: absolute; top: 46px; right: 12px; z-index: 7; background: rgba(8, 12, 28, .92); border: 1px solid var(--border-2); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: #cfd6ff; min-width: 200px; display: none; }
+.pv-stats-panel.show { display: block; }
+.pv-stats-panel .st-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.pv-stats-panel .st-row span:first-child { color: var(--muted); }
+.pv-fs:fullscreen .pv-controls, .pv-fs:fullscreen .pv-titlebar { transition: opacity .3s ease; }
+.pv-fs.controls-hidden { cursor: none; }
+.pv-fs.controls-hidden .pv-controls, .pv-fs.controls-hidden .pv-titlebar { opacity: 0; pointer-events: none; }
+.pv-last-badge { font-size: 10.5px; color: #ffd1e2; }
+
+/* Perfis */
+.profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .profile-grid { grid-template-columns: 1fr; } }
+.profile-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px; border-radius: 16px; border: 1px solid var(--border); background: rgba(12, 17, 38, .6); cursor: pointer; color: var(--text); }
+.profile-card:hover { border-color: var(--primary); }
+.profile-card.active { border-color: var(--accent); background: rgba(255, 77, 141, .1); }
+.profile-card .pav { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: linear-gradient(135deg, var(--primary), var(--accent)); }
+.profile-card .pn { font-weight: 700; font-size: 13.5px; }
+.profile-card .pd { font-size: 11px; color: var(--muted-2); text-align: center; }
+
+/* IA */
+.ai-answer { background: #080c1c; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.65; white-space: pre-wrap; color: #dfe4ff; max-height: 320px; overflow-y: auto; }
+.ai-review { max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+.ai-review table { min-width: 0; }
+.ai-review td, .ai-review th { padding: 6px 9px; font-size: 12px; }
+.ai-badge { display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 10.5px; background: rgba(124, 108, 255, .18); color: #b6adff; border: 1px solid rgba(124, 108, 255, .35); }
+.ai-chip { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; background: rgba(45, 212, 255, .1); border: 1px solid rgba(45, 212, 255, .3); color: #a8e8fb; margin: 2px 4px 2px 0; cursor: pointer; }
+.ai-chip:hover { background: rgba(45, 212, 255, .22); }
+
+/* Extend / segunda tela */
+.ext-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .ext-steps { grid-template-columns: 1fr; } }
+.ext-step { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(12, 17, 38, .55); font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.ext-step strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13px; }
+.kbd { display: inline-block; padding: 0 5px; border-radius: 5px; border: 1px solid var(--border-2); background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--text); }
+.skel { border-radius: 12px; background: linear-gradient(90deg, #121a3a 25%, #1b2550 37%, #121a3a 63%); background-size: 400% 100%; animation: skel 1.2s ease infinite; }
+@keyframes skel { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@media (max-width: 860px) { .topbar-search { display: none; } .topbar-search.mobile-show { display: block; position: absolute; left: 10px; right: 10px; top: 72px; z-index: 50; max-width: none; background: var(--panel); padding: 8px; border-radius: 12px; border: 1px solid var(--border-2); } }
+
 </style>
 </head>
 <body>
@@ -571,6 +722,11 @@ a.btn { text-decoration: none; }
       </div>
     </div>
     <nav class="nav" id="nav">
+      <div class="nav-label">Início</div>
+      <button class="nav-item" data-route="home" title="Tela inicial estilo streaming">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 20v-9z"/><path d="M9.5 21v-6h5v6"/></svg>
+        Início
+      </button>
       <div class="nav-label">Visão geral</div>
       <button class="nav-item" data-route="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
@@ -595,6 +751,10 @@ a.btn { text-decoration: none; }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="3"/><path d="M18 14v3l2 1.2"/></svg>
         Playlists <span class="nav-badge" id="navPlaylists">0</span>
       </button>
+      <button class="nav-item" data-route="servidor" title="Listas salvas no servidor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
+        Servidor
+      </button>
       <button class="nav-item" data-route="checador">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></svg>
         Checador
@@ -617,9 +777,15 @@ a.btn { text-decoration: none; }
         <h1 id="pageTitle">Dashboard</h1>
         <div class="sub" id="pageSub">Visão geral do seu painel</div>
       </div>
+      <div class="topbar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input class="input" id="globalSearch" placeholder="Buscar canais, filmes, séries, grupos..." aria-label="Busca global" autocomplete="off">
+        <div class="gsearch-results hidden" id="globalResults"></div>
+      </div>
       <div class="topbar-spacer"></div>
       <div class="topbar-actions">
-        <span class="badge badge-purple hide-mobile">Arquivo único · offline</span>
+        <button class="icon-btn" id="tvModeBtn" title="Modo TV (interface para 10 pés)" aria-label="Modo TV">📺</button>
+        <button class="profile-chip" id="profileChip" title="Perfis de usuário" aria-label="Perfis de usuário"><span class="pav">🧑</span><span class="hide-mobile">Adulto</span></button>
       </div>
     </header>
     <div id="cloudBanner" class="cloud-banner hidden"></div>
@@ -2043,14 +2209,24 @@ window.IPTVParsers = {
   };
 
   const ROUTES = {
+    home: { title: 'Início', sub: 'Seu catálogo, favoritos e continuar assistindo', render: renderHomeView },
     dashboard: { title: 'Dashboard', sub: 'Visão geral do seu painel', render: renderDashboard },
     player: { title: 'Player', sub: 'Assista sua lista M3U como no VLC — com TV, tela cheia e PiP', render: renderPlayerView },
     canais: { title: 'Canais', sub: 'Gerencie todos os canais importados', render: renderChannels },
     fontes: { title: 'Fontes', sub: 'Listas M3U, Xtream, TXT, JSON, XSPF, PLS e W3U', render: renderSources },
     playlists: { title: 'Playlists', sub: 'Gere arquivos M3U/TXT prontos para os apps de IPTV', render: renderPlaylists },
     checador: { title: 'Checador de saúde', sub: 'Teste se os streams estão online (no navegador)', render: renderChecker },
-    config: { title: 'Configurações', sub: 'Preferências, backup e aviso legal', render: renderConfig },
+    servidor: { title: 'Servidor', sub: 'Listas salvas no servidor (Firestore) — todos os visitantes podem usar', render: renderServerView },
+    config: { title: 'Configurações', sub: 'Preferências, backup, nuvem, IA e aviso legal', render: renderConfig },
   };
+  function renderHomeView(view) {
+    if (window.IPTVHome) { window.IPTVHome.render(view); return; }
+    renderDashboard(view);
+  }
+  function renderServerView(view) {
+    if (window.IPTVServer) { window.IPTVServer.renderServerView(view); return; }
+    view.innerHTML = `<div class="card"><div class="notice">Módulo do servidor não carregado.</div></div>`;
+  }
 
   function renderPlayerView(view) {
     if (window.IPTVPlayer) { window.IPTVPlayer.mount(view); return; }
@@ -2058,7 +2234,7 @@ window.IPTVParsers = {
   }
 
   function navigate(route) {
-    if (!ROUTES[route]) route = 'dashboard';
+    if (!ROUTES[route]) route = 'home';
     if (state.route === 'player' && route !== 'player' && window.IPTVPlayer) { try { window.IPTVPlayer.leave(); } catch (_) {} }
     state.route = route;
     try { history.replaceState({}, '', '#' + route); } catch (_) {}
@@ -2744,6 +2920,7 @@ window.IPTVParsers = {
               <div class="field"><label>Nome da fonte (opcional)</label><input class="input" id="srcUploadName" placeholder="Ex.: Lista do provedor"></div>
               <div class="field"><label>Formato</label><select class="select" id="srcUploadFormat"><option value="">Detectar automaticamente</option><option value="m3u">M3U/M3U8</option><option value="w3u">W3U</option><option value="txt">TXT</option><option value="json">JSON</option><option value="xspf">XSPF</option><option value="pls">PLS</option></select></div>
             </div>
+            <label class="row small mt-12" style="gap:6px;cursor:pointer"><input type="checkbox" class="checkbox" id="srcSaveServer" checked> Salvar no servidor (Firestore) para todos os visitantes — requer código admin salvo</label>
             <button class="btn btn-primary mt-12" id="srcUploadBtn" disabled>Importar arquivo</button>
           </div>
 
@@ -2809,6 +2986,7 @@ window.IPTVParsers = {
         const r = await importBlobSmart(selectedFile, { name, sourceType: 'upload', format: fmt, onProgress: (i) => prog.update(i), isCancelled: () => prog.isCancelled() });
         prog.close();
         if (r.cancelled) { toast('Importação cancelada', 'info'); btn.disabled = false; btn.textContent = 'Importar arquivo'; return; }
+        if (r.source && window.IPTVServer && window.IPTVServer.autoSaveSource) { try { await window.IPTVServer.autoSaveSource(r.source, 'upload'); } catch (_) {} }
         if (!r.added) {
           toast(`Nenhum canal novo: ${fmtNum(r.skipped)} já existiam ou eram inválidos.`, 'info', 5000);
         } else {
@@ -2846,6 +3024,7 @@ window.IPTVParsers = {
           } finally { prog.close(); }
         }
         if (r.cancelled) { resBox.innerHTML = `<div class="notice">Importação cancelada.</div>`; btn.disabled = false; btn.textContent = 'Importar da URL'; return; }
+        if (r.source && window.IPTVServer && window.IPTVServer.autoSaveSource) { try { await window.IPTVServer.autoSaveSource(r.source, 'url'); } catch (_) {} }
         if (!r.added) {
           resBox.innerHTML = `<div class="notice">Nenhum canal novo: ${fmtNum(r.skipped)} já existiam ou eram inválidos.</div>`;
         } else {
@@ -3555,6 +3734,7 @@ window.IPTVParsers = {
       </div>`;
 
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }
+    if (window.IPTVAI && window.IPTVAI.appendToConfig) { try { window.IPTVAI.appendToConfig(view); } catch (_) {} }
     $('#setForm').onsubmit = (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
@@ -3635,7 +3815,7 @@ window.IPTVParsers = {
       if (ROUTES[r] && r !== state.route) navigate(r);
     });
     const initial = (location.hash || '').replace(/^#\/?/, '');
-    navigate(ROUTES[initial] ? initial : 'dashboard');
+    navigate(ROUTES[initial] ? initial : 'home');
     window.addEventListener('pagehide', () => { try { saveNow(); } catch (_) {} });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { saveNow(); } catch (_) {} } });
   }
@@ -3715,6 +3895,10 @@ window.IPTVParsers = {
     resumePos: 0,
     rows: [],
     viewCache: null,
+    prevChannelId: null,
+    mini: null,
+    docPip: null,
+    hideTimer: null,
   };
   const ROW_H = 46;
 
@@ -3743,6 +3927,18 @@ window.IPTVParsers = {
   }
 
   // ---------- Lista / visão ----------
+  function profileAllows(c, p) {
+    if (!window.IPTVHome || !window.IPTVHome.allows) return true;
+    if (window.IPTVHome.allows(c)) return true;
+    try {
+      if (c.type === 'adult' && p && p.showAdult) {
+        const prof = window.IPTVHome.activeProfile();
+        if (prof && !prof.kids) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function getViewChannels() {
     const A1 = A();
     const db = A1.db;
@@ -3775,6 +3971,7 @@ window.IPTVParsers = {
     const list = [];
     for (let i = 0; i < base.length; i++) {
       const c = base[i];
+      if (!profileAllows(c, p)) continue;
       if (c.type === 'adult' && !p.showAdult) continue;
       if (S.favOnly && !c.favorite) continue;
       if (q && !A1.searchKey(c).includes(q)) continue;
@@ -3997,14 +4194,16 @@ window.IPTVParsers = {
 
   function loadChannel(ch, opts = {}) {
     if (!ch) return;
+    if (S.mini) closeMini(true);
     const autoplay = opts.autoplay !== false;
     const token = ++S.token;
-    if (S.currentId && S.currentId !== ch.id) savePosition(true);
+    if (S.currentId && S.currentId !== ch.id) { savePosition(true); S.prevChannelId = S.currentId; }
     S.currentId = ch.id;
     S.resumePos = 0;
     const p = playerSettings();
     p.lastChannelId = ch.id;
     A().save();
+    try { document.dispatchEvent(new CustomEvent('iptv:playing', { detail: { id: ch.id } })); } catch (_) {}
     updateNowPlaying(ch);
     renderSide(true);
     scrollCurrentIntoView();
@@ -4092,6 +4291,7 @@ window.IPTVParsers = {
     setOverlay(`<div class="pv-big-ico">📺</div>
       <h3>Não foi possível reproduzir</h3>
       <div class="small" style="max-width:520px">${esc(msg)}</div>
+      <div class="small muted" style="max-width:520px">Diagnóstico: status <strong>${esc(ch.status || 'desconhecido')}</strong>${ch.checkedAt ? ' (checado ' + A().timeAgo(ch.checkedAt) + ')' : ''} · tipo ${A().isHlsUrl(ch.url) ? 'HLS' : A().isEmbedUrl(ch.url) ? 'embed' : 'vídeo direto'} · ${esc(String(ch.url).split(':')[0])}:// · origem ${esc(ch.source || '—')}</div>
       <div class="row">
         <button class="btn btn-sm btn-primary" id="pvRetry2">${I.reload} Tentar novamente</button>
         <button class="btn btn-sm" id="pvNext2">Próximo canal</button>
@@ -4160,13 +4360,14 @@ window.IPTVParsers = {
       if (dur) dur.textContent = fmtTime(v.duration);
     } else if (dur) dur.textContent = 'AO VIVO';
     if (!live) savePosition(false);
+    if (S.statsOpen) updateStatsPanel();
   }
   function orderedList() {
     // navegação anterior/próximo percorre a visualização atual (ignora busca/favoritos), em ordem alfabética
     const p = playerSettings();
     const A1 = A();
     return getViewChannels().channels
-      .filter((c) => !(c.type === 'adult' && !p.showAdult))
+      .filter((c) => !(c.type === 'adult' && !p.showAdult) && profileAllows(c, p))
       .sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
   }
   function stepChannel(dir) {
@@ -4433,6 +4634,7 @@ window.IPTVParsers = {
         if (existing) sourceId = existing.id;
       }
       if (sourceId) setView({ type: 'source', id: sourceId });
+      if (r.source && window.IPTVServer && window.IPTVServer.autoSaveSource) { try { await window.IPTVServer.autoSaveSource(r.source, 'upload'); } catch (_) {} }
       A().refreshBadges();
       renderSavedPlaylists();
       if (r.added) A().toast(`Lista organizada: ${fmtNum(r.added)} canais adicionados${r.skipped ? ` (${fmtNum(r.skipped)} ignorados)` : ''}.`, 'ok', 4500);
@@ -4494,6 +4696,7 @@ window.IPTVParsers = {
                 </div>
                 <div class="pv-overlay" id="pvOverlay"></div>
                 <button class="pv-unmute hidden" id="pvUnmute" title="Ativar som">🔇 Sem som — clique para ativar</button>
+                <div class="pv-stats-panel" id="pvStatsPanel"></div>
                 <div class="pv-drop" id="pvDrop">Solte a lista M3U/M3U8 aqui para abrir no Player</div>
               </div>
               <div class="card pv-controls" id="pvControls">
@@ -4516,6 +4719,9 @@ window.IPTVParsers = {
                     <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option>
                   </select>
                   <select class="select pv-subs hidden" id="pvSubs" title="Legendas" aria-label="Legendas"></select>
+                  <button class="pv-btn" id="pvLast" title="Canal anterior (zapping)" aria-label="Canal anterior (zapping)">↩</button>
+                  <button class="pv-btn" id="pvStats" title="Estatísticas do stream (resolução, buffer, qualidade)" aria-label="Estatísticas">ⓘ</button>
+                  <button class="pv-btn" id="pvDocPip" title="Janela flutuante (Document Picture-in-Picture)" aria-label="Janela flutuante">🗗</button>
                   <button class="pv-btn" id="pvReload" title="Recarregar stream" aria-label="Recarregar stream">${I.reload}</button>
                   <button class="pv-btn" id="pvPiP" title="Picture-in-Picture (janela flutuante)" aria-label="Picture-in-Picture">${I.pip}</button>
                   <button class="pv-btn" id="pvCast" title="Transmitir para TV (AirPlay/Chromecast)" aria-label="Transmitir para TV">${I.cast}</button>
@@ -4531,6 +4737,8 @@ window.IPTVParsers = {
               <a class="btn btn-sm" id="pvVlc" href="#" title="Abrir no VLC (se instalado)">Abrir no VLC</a>
               <button class="btn btn-sm" id="pvFav" title="Favoritar canal" disabled>${I.star} Favoritar</button>
               <button class="btn btn-sm" id="pvMirrorBtn" title="Instruções para espelhar esta aba/janela">Espelhar esta aba/janela</button>
+              <button class="btn btn-sm btn-primary" id="pvExtend" title="Abrir o player em uma janela separada (segunda tela / outro monitor)">🖥 Abrir em janela estendida / 2ª tela</button>
+              <button class="btn btn-sm" id="pvExtendGuide" title="Guia de tela estendida (Windows, Android, iOS, HDMI)">Guia tela estendida</button>
               <span class="pv-opts-warn" id="pvOptsWarn"></span>
             </div>
 
@@ -4726,6 +4934,11 @@ window.IPTVParsers = {
       tracks.forEach((t, i) => { t.mode = i === idx ? 'showing' : 'disabled'; });
     };
     $('#pvReload').onclick = () => { const ch = currentChannel(); if (ch) { loadChannel(ch, { autoplay: true }); A1.toast('Recarregando stream...', 'info', 1500); } };
+    const lastBtn = $('#pvLast'); if (lastBtn) lastBtn.onclick = () => goPrevChannel();
+    const statsBtn = $('#pvStats'); if (statsBtn) statsBtn.onclick = () => toggleStats();
+    const docPipBtn = $('#pvDocPip'); if (docPipBtn) docPipBtn.onclick = () => toggleDocPip();
+    const extBtn = $('#pvExtend'); if (extBtn) extBtn.onclick = () => openExtendedWindow(currentChannel());
+    const extGuide = $('#pvExtendGuide'); if (extGuide) extGuide.onclick = () => openExtendGuide();
     $('#pvPiP').onclick = togglePiP;
     $('#pvCast').onclick = onCastClick;
     $('#pvShare').onclick = startScreenShare;
@@ -4786,7 +4999,18 @@ window.IPTVParsers = {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
       const btn = $('#pvFull');
       if (btn) { btn.title = fsEl ? 'Sair da tela cheia (Esc)' : 'Tela cheia (F)'; btn.innerHTML = fsEl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : I.full; }
+      const wrap = $('#pvFs');
+      if (wrap) { if (!fsEl) wrap.classList.remove('controls-hidden'); else wakeControls(); }
     };
+    const wakeControls = () => {
+      const wrap = $('#pvFs'); if (!wrap) return;
+      wrap.classList.remove('controls-hidden');
+      clearTimeout(S.hideTimer);
+      S.hideTimer = setTimeout(() => { if ((document.fullscreenElement || document.webkitFullscreenElement) && !document.querySelector('#modalRoot .modal')) wrap.classList.add('controls-hidden'); }, 3200);
+    };
+    S.wakeControls = wakeControls;
+    const fsWrap = $('#pvFs');
+    if (fsWrap) { fsWrap.addEventListener('mousemove', wakeControls); fsWrap.addEventListener('touchstart', wakeControls, { passive: true }); }
     document.addEventListener('fullscreenchange', S.fsHandler);
     document.addEventListener('webkitfullscreenchange', S.fsHandler);
 
@@ -4811,22 +5035,227 @@ window.IPTVParsers = {
     document.addEventListener('keydown', S.keyHandler);
   }
 
-  function leave() {
+  // ---------- Zapping (canal anterior) ----------
+  function goPrevChannel() {
+    if (S.prevChannelId) {
+      const prev = getChannel(S.prevChannelId);
+      if (prev) {
+        const cur = S.currentId;
+        loadChannel(prev, { autoplay: true });
+        S.prevChannelId = cur;
+        return;
+      }
+    }
+    prevChannel();
+  }
+
+  // ---------- Estatísticas do stream ----------
+  function toggleStats() {
+    S.statsOpen = !S.statsOpen;
+    const panel = $('#pvStatsPanel'); if (!panel) return;
+    panel.classList.toggle('show', S.statsOpen);
+    const btn = $('#pvStats'); if (btn) btn.classList.toggle('pv-casting', S.statsOpen);
+    if (S.statsOpen) updateStatsPanel();
+  }
+  function updateStatsPanel() {
+    const panel = $('#pvStatsPanel'); const v = $('#pvVideo'); const ch = currentChannel();
+    if (!panel || !v) return;
+    const res = (v.videoWidth && v.videoHeight) ? `${v.videoWidth}×${v.videoHeight}` : '—';
+    let buf = 0;
+    try { if (v.buffered && v.buffered.length) buf = Math.max(0, v.buffered.end(v.buffered.length - 1) - v.currentTime); } catch (_) {}
+    let q = null;
+    try { q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; } catch (_) {}
+    let level = '—';
+    if (S.hls && S.hls.levels && S.hls.currentLevel >= 0) {
+      const l = S.hls.levels[S.hls.currentLevel];
+      if (l) level = `${l.height || '?'}p${l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : ''}`;
+    }
+    panel.innerHTML = `
+      <div class="row-between mb-8"><strong>Estatísticas</strong><span class="small muted">${esc(ch ? ch.name.slice(0, 28) : '')}</span></div>
+      <div class="st-row"><span>Resolução</span><span>${res}</span></div>
+      <div class="st-row"><span>Qualidade (HLS)</span><span>${esc(level)}</span></div>
+      <div class="st-row"><span>Buffer</span><span>${buf.toFixed(1)} s</span></div>
+      <div class="st-row"><span>Velocidade</span><span>${(v.playbackRate || 1).toFixed(2)}x</span></div>
+      <div class="st-row"><span>Pronto (readyState)</span><span>${v.readyState}/4</span></div>
+      <div class="st-row"><span>Frames perdidos</span><span>${q ? q.droppedVideoFrames + '/' + q.totalVideoFrames : '—'}</span></div>
+      <div class="st-row"><span>Latência estimada</span><span>${S.hls && S.hls.latency ? S.hls.latency.toFixed(1) + ' s' : '—'}</span></div>
+      <div class="st-row"><span>Protocolo</span><span>${A().isHlsUrl(ch ? ch.url : '') ? 'HLS' : A().isEmbedUrl(ch ? ch.url : '') ? 'iframe' : 'direto'}</span></div>`;
+  }
+
+  // ---------- Janela flutuante (Document Picture-in-Picture) ----------
+  async function toggleDocPip() {
+    const v = $('#pvVideo'); const ch = currentChannel();
+    if (!v || !ch) return;
+    if (S.docPip) { try { S.docPip.close(); } catch (_) {} S.docPip = null; return; }
+    const dp = window.documentPictureInPicture;
+    if (!dp || typeof dp.requestWindow !== 'function') {
+      A().toast('Document Picture-in-Picture não é suportado neste navegador. Use o botão PiP do vídeo ou "Abrir em janela estendida".', 'info', 5000);
+      return;
+    }
+    try {
+      const pip = await dp.requestWindow({ width: 480, height: 270 });
+      S.docPip = pip;
+      window.__docPipOpened = true;
+      const hasDom = pip && pip.document && pip.document.body;
+      if (hasDom) {
+        try {
+          pip.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;height:100vh';
+          const parent = v.parentNode; const next = v.nextSibling;
+          v.style.width = '100vw'; v.style.height = '100vh'; v.style.objectFit = 'contain';
+          pip.document.body.appendChild(v);
+          pip.addEventListener('pagehide', () => {
+            try { v.style.width = ''; v.style.height = ''; if (parent) parent.insertBefore(v, next); } catch (_) {}
+            S.docPip = null;
+          });
+        } catch (_) {}
+      }
+      A().toast('Janela flutuante aberta — ela fica sempre visível sobre outros apps.', 'ok', 2500);
+    } catch (e) {
+      A().toast('Não foi possível abrir a janela flutuante: ' + (e.message || e), 'err', 4500);
+    }
+  }
+
+  // ---------- Janela estendida / segunda tela ----------
+  async function moveWindowToOtherScreen(w) {
+    if (typeof window.getScreenDetails !== 'function') return false;
+    try {
+      const details = await window.getScreenDetails();
+      const screens = (details && details.screens) || [];
+      if (screens.length < 2) return false;
+      const cur = window.screen || {};
+      const other = screens.find((s) => s !== details.currentScreen && (s.availLeft !== cur.availLeft || s.availTop !== cur.availTop)) || screens.find((s) => s !== details.currentScreen) || screens[1];
+      if (!other) return false;
+      const x = other.availLeft !== undefined ? other.availLeft : (other.left || 0);
+      const y = other.availTop !== undefined ? other.availTop : (other.top || 0);
+      const ww = other.availWidth || other.width || 1280;
+      const hh = other.availHeight || other.height || 720;
+      if (typeof w.moveTo === 'function') w.moveTo(x, y);
+      if (typeof w.resizeTo === 'function') w.resizeTo(ww, hh);
+      window.__extendedMovedTo = [x, y];
+      A().toast('Janela movida para a segunda tela 🖥', 'ok', 3000);
+      return true;
+    } catch (_) { return false; }
+  }
+  function openExtendedWindow(ch) {
+    if (!ch) { A().toast('Escolha um canal primeiro para abrir na janela estendida.', 'info'); return null; }
+    let w = null;
+    try { w = window.open('', 'iptv_extended', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'); } catch (_) { w = null; }
+    if (!w) { A().toast('O navegador bloqueou a janela. Permita pop-ups para este site e tente novamente.', 'err', 5000); return null; }
+    try {
+      const url = ch.url;
+      const isHls = A().isHlsUrl(url);
+      const doc = w.document;
+      doc.open();
+      doc.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(ch.name) + ' — IPTV Painel (janela estendida)</title><style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}video{width:100vw;height:100vh;object-fit:contain;background:#000}#t{position:fixed;top:10px;left:12px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:none}</style></head><body><div id="t">' + esc(ch.name) + ' · Janela estendida — pressione F para tela cheia</div><video id="v" autoplay playsinline controls></video>' +
+        '<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"><\/script>' +
+        '<script>(function(){var v=document.getElementById("v"),u=' + JSON.stringify(url) + ',hls=' + (isHls ? 'true' : 'false') + ';' +
+        'function go(){if(hls&&window.Hls&&Hls.isSupported()){var h=new Hls();h.loadSource(u);h.attachMedia(v);h.on(Hls.Events.MANIFEST_PARSED,function(){v.play().catch(function(){})});}else{v.src=u;v.play().catch(function(){})}}' +
+        'go();document.addEventListener("keydown",function(e){if(e.key==="f"||e.key==="F"){if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(function(){})}}});' +
+        '})();<\/script></body></html>');
+      doc.close();
+    } catch (_) { /* ambiente de teste/mock */ }
+    try { w.focus(); } catch (_) {}
+    try { const p = w.document && w.document.documentElement && w.document.documentElement.requestFullscreen && w.document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    moveWindowToOtherScreen(w);
+    A().toast('Player aberto em janela separada — arraste para a outra tela ou use o guia de tela estendida.', 'ok', 4000);
+    return w;
+  }
+  function openExtendGuide() {
+    const hasWM = typeof window.getScreenDetails === 'function';
+    A().openModal({
+      title: 'Abrir em segunda tela / tela estendida',
+      wide: true,
+      body: `
+        <div class="stack" style="gap:12px">
+          <div class="notice blue small">Estender o vídeo para uma <strong>TV física</strong> depende do sistema operacional (HDMI, estender monitores, espelhar tela) ou de um aparelho de streaming. O painel abre o player em uma janela separada em tela cheia e, quando o navegador suporta a Window Management API, move essa janela para o outro monitor automaticamente. <strong>Suporte a múltiplas telas neste navegador: ${hasWM ? 'sim' : 'não (use o guia abaixo)'}</strong>.</div>
+          <div class="row">
+            <button class="btn btn-primary" id="extOpenBtn">🖥 Abrir em janela estendida agora</button>
+            <button class="btn" id="extMoveBtn" ${hasWM ? '' : 'disabled title="Window Management API indisponível neste navegador"'}>Mover para outra tela</button>
+          </div>
+          <div class="ext-steps">
+            <div class="ext-step"><strong>Windows 10/11</strong>Pressione <span class="kbd">Win</span> + <span class="kbd">P</span> → escolha <em>Estender</em> (segunda tela) ou <em>Duplicar</em>. Arraste a janela do player para o monitor/TV e pressione <span class="kbd">F</span> para tela cheia. Para TV por cabo use HDMI (ou adaptador USB-C/DisplayPort → HDMI).</div>
+            <div class="ext-step"><strong>Android (celular/tablet)</strong>Configurações rápidas → <em>Smart View</em> / <em>Transmitir</em> / <em>SmartThings</em> → escolha a TV (espelhamento). Para estender, use Samsung DeX ou um TV Box com app de IPTV carregando o arquivo .m3u baixado em Playlists.</div>
+            <div class="ext-step"><strong>iPhone / iPad / Mac</strong>Central de Controle → <em>Espelhamento de Tela</em> (ou AirPlay no player) → escolha a Apple TV/TV. No Mac, use <em>AirPlay para Mac</em> ou um monitor externo por USB-C/HDMI e arraste a janela para ele.</div>
+            <div class="ext-step"><strong>TV antiga (sem smart)</strong>HDMI é a forma mais universal: conecte o PC/celular na TV (adaptador HDMI), selecione a entrada HDMI e use o player em tela cheia. Alternativa: Chromecast/Fire TV/TV Box na HDMI com app de IPTV usando o .m3u exportado.</div>
+            <div class="ext-step"><strong>Janela sempre visível</strong>Use <em>Janela flutuante (Document PiP)</em> no player para manter o vídeo sobre outros apps, ou o <em>Picture-in-Picture</em> do vídeo. No Chrome/Edge, "Transmitir guia" espelha esta aba para o Chromecast.</div>
+            <div class="ext-step"><strong>Dica de fluidez</strong>Mantenha PC/celular e TV na mesma rede Wi-Fi (5 GHz), use <span class="kbd">F</span> para tela cheia, e prefira HDMI para canais ao vivo em alta qualidade sem compressão de espelhamento.</div>
+          </div>
+        </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+      onMount(root, close) {
+        root.querySelector('#extOpenBtn').onclick = () => { const ch = currentChannel(); close(); openExtendedWindow(ch); };
+        root.querySelector('#extMoveBtn').onclick = () => { moveWindowToOtherScreen(window).then((ok) => { if (!ok) A().toast('Não foi possível mover a janela — arraste-a para a outra tela.', 'info', 3500); }); };
+      },
+    });
+  }
+
+  // ---------- Mini-player ----------
+  function ensureMiniEls() {
+    let el = $('#miniPlayer');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'miniPlayer';
+    el.className = 'hidden';
+    el.innerHTML = `<div class="mini-head"><span class="mt" id="miniTitle">Mini player</span><button id="miniPlay" title="Play/Pause" aria-label="Play/Pause">⏸</button><button id="miniExpand" title="Voltar ao Player" aria-label="Voltar ao Player">⤢</button><button id="miniClose" title="Fechar mini player" aria-label="Fechar mini player">✕</button></div><div id="miniSlot"></div>`;
+    document.body.appendChild(el);
+    $('#miniClose', el).onclick = () => closeMini(true);
+    $('#miniExpand', el).onclick = () => { const id = S.mini && S.mini.chId; closeMini(true); if (id) { S.pendingChannel = id; A().navigate('player'); } };
+    $('#miniPlay', el).onclick = () => { const v = $('#miniVideo'); if (!v) return; if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); };
+    return el;
+  }
+  function startMini(v, ch) {
+    const el = ensureMiniEls();
+    const slot = $('#miniSlot', el);
+    const hls = S.hls; S.hls = null;
+    try { v.removeAttribute('controls'); } catch (_) {}
+    v.id = 'miniVideo';
+    v.classList.remove('hidden');
+    v.style.width = '100%'; v.style.height = '168px';
+    slot.innerHTML = '';
+    slot.appendChild(v);
+    S.mini = { chId: ch.id, hls };
+    $('#miniTitle', el).textContent = ch.name || 'Mini player';
+    el.classList.remove('hidden');
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    v.addEventListener('play', () => { const b = $('#miniPlay'); if (b) b.textContent = '⏸'; });
+    v.addEventListener('pause', () => { const b = $('#miniPlay'); if (b) b.textContent = '▶'; });
+  }
+  function closeMini(stop) {
+    if (!S.mini) { const el = $('#miniPlayer'); if (el) el.classList.add('hidden'); return; }
+    const mini = S.mini; S.mini = null;
+    const v = $('#miniVideo');
+    if (mini.hls) { try { mini.hls.destroy(); } catch (_) {} }
+    if (v) {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
+      try { v.remove(); } catch (_) {}
+    }
+    const el = $('#miniPlayer'); if (el) el.classList.add('hidden');
+    if (stop !== false) S.token++;
+  }
+
+  function leave(opts = {}) {
     if (!S.mounted) return;
+    const v = $('#pvVideo'); const ch = currentChannel();
+    const canMini = !opts.noMini && v && ch && !A().isEmbedUrl(ch.url) && !v.paused && !v.ended && v.currentTime > 0.2;
     S.mounted = false;
     savePosition(true);
-    S.token++;
-    stopPlayback();
     stopScreenShare();
-    const v = $('#pvVideo');
-    if (v) { try { v.removeAttribute('src'); v.load(); } catch (_) {} }
     if (S.keyHandler) { document.removeEventListener('keydown', S.keyHandler); S.keyHandler = null; }
     if (S.fsHandler) {
       document.removeEventListener('fullscreenchange', S.fsHandler);
       document.removeEventListener('webkitfullscreenchange', S.fsHandler);
       S.fsHandler = null;
     }
+    clearTimeout(S.hideTimer);
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (_) {} }
+    if (S.docPip) { try { S.docPip.close(); } catch (_) {} S.docPip = null; }
+    if (canMini) {
+      startMini(v, ch);
+    } else {
+      S.token++;
+      stopPlayback();
+      if (v) { try { v.removeAttribute('src'); v.load(); } catch (_) {} }
+    }
     S.currentId = null;
     S.pendingAutoPlay = false;
     S.rows = [];
@@ -4864,7 +5293,7 @@ window.IPTVParsers = {
     } else A().navigate('player');
   }
 
-  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, importFile, loadChannel, nextChannel, prevChannel, _state: S };
+  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S };
 })();
 
 </script>
@@ -4900,13 +5329,13 @@ window.IPTVParsers = {
   function appliedKey() { try { return localStorage.getItem(APPLIED_KEY) || ''; } catch (_) { return ''; } }
   function setAppliedKey(v) { try { localStorage.setItem(APPLIED_KEY, v); } catch (_) {} }
 
-  function docUrl(id) { return `${DOCS_BASE}/${SHARED_PATH}/${encodeURIComponent(id)}?key=${encodeURIComponent(CFG.apiKey)}`; }
+  function docUrl(id, coll) { return `${DOCS_BASE}/${coll || SHARED_PATH}/${encodeURIComponent(id)}?key=${encodeURIComponent(CFG.apiKey)}`; }
 
-  async function fsGet(id, timeoutMs = 5000) {
+  async function fsGet(id, timeoutMs = 5000, coll = SHARED_PATH) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(docUrl(id), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+      const res = await fetch(docUrl(id, coll), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
       if (res.status === 404) return null;
       if (res.status === 403) throw new Error('Acesso negado pelas regras do Firestore (403).');
       if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
@@ -4939,11 +5368,11 @@ window.IPTVParsers = {
     }
     return { fields };
   }
-  async function fsPatch(id, obj) {
+  async function fsPatch(id, obj, coll = SHARED_PATH) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
-      const res = await fetch(docUrl(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
+      const res = await fetch(docUrl(id, coll), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDoc(obj)), signal: ctrl.signal });
       if (res.status === 403) { const e = new Error('Código de administrador inválido ou sem permissão de publicação.'); e.code = 'DENIED'; throw e; }
       if (!res.ok) {
         let msg = 'Firestore HTTP ' + res.status;
@@ -4954,10 +5383,10 @@ window.IPTVParsers = {
     } finally { clearTimeout(timer); }
   }
   /** Grava com o código de admin e imediatamente remove o campo adminCode (nunca fica legível). */
-  async function fsWrite(id, data, code) {
+  async function fsWrite(id, data, code, coll) {
     if (!code) { const e = new Error('Informe o código de administrador.'); e.code = 'NOCODE'; throw e; }
-    await fsPatch(id, Object.assign({}, data, { adminCode: code }));
-    await fsPatch(id, data);
+    await fsPatch(id, Object.assign({}, data, { adminCode: code }), coll);
+    await fsPatch(id, data, coll);
   }
 
   // ---------- Formato compacto ----------
@@ -5027,10 +5456,13 @@ window.IPTVParsers = {
         payloadBytes: json.length,
       };
       await fsWrite('meta', meta, code);
-      // 3) metadados das fontes/playlists (informativo)
+      // mantém também a biblioteca de listas no servidor (catálogo compartilhado como lista)
       try {
-        await fsWrite('library', { updatedAt, author: payload.author, sources: JSON.stringify(payload.sources), playlists: JSON.stringify(payload.playlists) }, code);
-      } catch (_) { /* opcional */ }
+        if (window.IPTVServer && window.IPTVServer.saveListToServer) {
+          await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: A().db.channels.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+        }
+      } catch (_) {}
+      // 3) (o doc shared/library é o índice da biblioteca de listas, mantido por serverlists.js)
       state.meta = meta;
       setAdminCode(code);
       setAppliedKey(`${meta.updatedAt}|${meta.parts}|${meta.totalChannels}`);
@@ -5239,9 +5671,1321 @@ window.IPTVParsers = {
     // busca inicial sem bloquear a UI
     setTimeout(() => { pull({}).catch(() => {}); }, 300);
   }
-  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData };
+  window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+</script>
+<script>
+/* Biblioteca de listas no servidor (Firestore, banco 'iptv'):
+ * coleção 'lists' (metadados por lista) + 'list_parts' (conteúdo em partes de ~650 KB).
+ * Leitura pública; criar/renomear/apagar exigem código de administrador.
+ */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const C = () => window.IPTVCloud;
+  const esc = (s) => A().esc(s);
+  const fmtNum = (n) => A().fmtNum(n);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const CHUNK = 650000;
+  const LISTS = 'lists';
+  const PARTS = 'list_parts';
+  const MAX_PARTS = 80;
+
+  const S = { lists: [], busy: false, loaded: false, error: '', status: {} };
+
+  function baseUrl() { return `https://firestore.googleapis.com/v1/projects/${C().CFG.projectId}/databases/${C().CFG.databaseId}/documents`; }
+  function keyQ() { return `?key=${encodeURIComponent(C().CFG.apiKey)}`; }
+  function docUrl(coll, id) { return `${baseUrl()}/${coll}/${encodeURIComponent(id)}${keyQ()}`; }
+
+  async function req(method, url, body, timeoutMs = 15000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctrl.signal });
+      return res;
+    } finally { clearTimeout(timer); }
+  }
+  function dec(j) { return C()._decodeDoc(j); }
+  function enc(obj) { return C()._encodeDoc(obj); }
+  function writeDoc(coll, id, data, code) { return C()._fsWrite(id, data, code, coll); }
+
+  async function getDoc(coll, id, timeoutMs = 6000) {
+    const res = await req('GET', docUrl(coll, id), null, timeoutMs);
+    if (res.status === 404) return null;
+    if (res.status === 403) throw new Error('Acesso negado (403)');
+    if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
+    return dec(await res.json());
+  }
+  async function deleteDoc(coll, id, code) {
+    // 1) marca com adminCode (update permitido pela regra)
+    let r = await req('PATCH', docUrl(coll, id), enc({ adminCode: code }));
+    if (r.status === 403) { const e = new Error('Código de administrador inválido.'); e.code = 'DENIED'; throw e; }
+    if (r.status === 404) return false;
+    if (!r.ok) throw new Error('Falha ao preparar exclusão (HTTP ' + r.status + ')');
+    // 2) delete permitido porque resource.data.adminCode == code
+    r = await req('DELETE', docUrl(coll, id));
+    if (r.status === 403) { const e = new Error('Sem permissão para apagar (código inválido).'); e.code = 'DENIED'; throw e; }
+    if (!r.ok && r.status !== 404) throw new Error('Falha ao apagar (HTTP ' + r.status + ')');
+    return true;
+  }
+
+  // Índice das listas no doc shared/library (leitura por documento, sem consulta de coleção).
+  async function readIndex() {
+    const d = await getDoc('shared', 'library').catch(() => null);
+    if (!d || typeof d.lists !== 'string') return [];
+    try { const a = JSON.parse(d.lists); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+  }
+  async function writeIndex(lists, code) {
+    await C()._fsWrite('library', { lists: JSON.stringify(lists), updatedAt: new Date().toISOString() }, code, 'shared');
+  }
+  async function listServerLists() {
+    try {
+      const idx = await readIndex();
+      const clean = idx.filter((l) => l && l.id && !l.adminCode);
+      S.error = '';
+      return clean.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    } catch (e) { S.error = e.message || String(e); return []; }
+  }
+
+  async function fetchListData(id) {
+    const meta = await getDoc(LISTS, id);
+    if (!meta) throw new Error('Lista não encontrada no servidor');
+    const parts = Math.max(1, Number(meta.parts) || 1);
+    if (parts > MAX_PARTS) throw new Error('Lista inválida (partes demais)');
+    let json = '';
+    for (let i = 0; i < parts; i++) {
+      const p = await getDoc(PARTS, `${id}_part_${i}`, 10000);
+      if (!p || typeof p.payload !== 'string') throw new Error(`Parte ${i + 1} não encontrada`);
+      json += p.payload;
+    }
+    let obj;
+    try { obj = JSON.parse(json); } catch (_) { throw new Error('Conteúdo da lista corrompido'); }
+    return { meta, data: C()._unpackPayload(obj) };
+  }
+
+  function statusFromChannels(channels) {
+    let on = 0, off = 0, unk = 0;
+    for (const c of channels) { if (c.status === 'online') on++; else if (c.status === 'offline') off++; else unk++; }
+    if (on > 0 && off === 0) return 'ok';
+    if (on > 0 && off > 0) return 'parcial';
+    if (on === 0 && off > 0) return 'offline';
+    return 'unknown';
+  }
+
+  async function saveListToServer(opts) {
+    const { id, name, origin, channels, sourceType, author, localSourceId } = opts;
+    const code = opts.code || C().adminCode();
+    if (!code) { const e = new Error('Informe o código de administrador para salvar no servidor.'); e.code = 'NOCODE'; throw e; }
+    const listId = id || ('list_' + Math.random().toString(36).slice(2, 10));
+    const payload = {
+      v: 1, id: listId, name: name || 'Lista', origin: origin || 'upload', updatedAt: new Date().toISOString(),
+      channels: channels.filter((c) => c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
+    };
+    const json = JSON.stringify(payload);
+    const parts = [];
+    for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+    if (parts.length > MAX_PARTS) throw new Error(`Lista muito grande para o servidor (${parts.length} partes; máximo ${MAX_PARTS}).`);
+    const old = await getDoc(LISTS, listId).catch(() => null);
+    const oldParts = old ? (Number(old.parts) || 0) : 0;
+    const updatedAt = payload.updatedAt;
+    for (let i = 0; i < parts.length; i++) {
+      await writeDoc(PARTS, `${listId}_part_${i}`, { listId, idx: i, total: parts.length, payload: parts[i], updatedAt }, code);
+    }
+    // remove partes antigas excedentes
+    for (let i = parts.length; i < oldParts; i++) {
+      try { await deleteDoc(PARTS, `${listId}_part_${i}`, code); } catch (_) {}
+    }
+    const meta = {
+      id: listId, name: name || 'Lista', origin: origin || 'upload', sourceType: sourceType || 'upload',
+      author: author || 'Administrador', createdAt: (old && old.createdAt) || updatedAt, updatedAt,
+      channelCount: payload.channels.length, groups: new Set(payload.channels.map((c) => c[3] || 'Sem grupo')).size,
+      parts: parts.length, payloadBytes: json.length, status: statusFromChannels(channels),
+      isPublic: true, localSourceId: localSourceId || '',
+    };
+    await writeDoc(LISTS, listId, meta, code);
+    // atualiza o índice shared/library
+    const idx = await readIndex();
+    const cleanMeta = Object.assign({}, meta); delete cleanMeta.adminCode;
+    const next = idx.filter((l) => l && l.id !== listId && !l.adminCode);
+    next.push(cleanMeta);
+    await writeIndex(next, code);
+    S.loaded = false;
+    return meta;
+  }
+
+  async function deleteListFromServer(id, codeArg) {
+    const code = codeArg || C().adminCode();
+    if (!code) { const e = new Error('Informe o código de administrador para apagar.'); e.code = 'NOCODE'; throw e; }
+    const meta = await getDoc(LISTS, id).catch(() => null);
+    const parts = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
+    for (let i = 0; i < parts; i++) {
+      try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; }
+    }
+    await deleteDoc(LISTS, id, code);
+    const idx = await readIndex();
+    await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
+    // se for o catálogo compartilhado, remove também shared/meta e partes antigas
+    if (id === 'shared-catalog') {
+      const sm = await getDoc('shared', 'meta').catch(() => null);
+      const sp = sm ? (Number(sm.parts) || 0) : 0;
+      for (let i = 0; i < sp; i++) { try { await deleteDoc('shared', `catalog_part_${i}`, code); } catch (_) {} }
+      try { await deleteDoc('shared', 'meta', code); } catch (_) {}
+      try { await deleteDoc('shared', 'library', code); } catch (_) {}
+    }
+    S.loaded = false;
+    return true;
+  }
+
+  async function renameListOnServer(id, newName, codeArg) {
+    const code = codeArg || C().adminCode();
+    if (!code) { const e = new Error('Informe o código de administrador para renomear.'); e.code = 'NOCODE'; throw e; }
+    const meta = await getDoc(LISTS, id);
+    if (!meta) throw new Error('Lista não encontrada');
+    const clean = Object.assign({}, meta); delete clean.adminCode;
+    clean.name = newName; clean.updatedAt = new Date().toISOString();
+    await writeDoc(LISTS, id, clean, code);
+    const idx = await readIndex();
+    const next = idx.filter((l) => l && l.id !== id && !l.adminCode);
+    next.push(clean);
+    await writeIndex(next, code);
+    S.loaded = false;
+    return clean;
+  }
+
+  // ---------- Aplicar no painel ----------
+  function applyServerList(meta, data) {
+    const A1 = A();
+    const db = A1.db;
+    const sourceId = meta.id === 'shared-catalog' ? 'cloud-shared' : ('srv_' + meta.id);
+    const sourceName = meta.id === 'shared-catalog' ? 'Catálogo compartilhado (nuvem)' : ('Servidor: ' + meta.name);
+    if (meta.id === 'shared-catalog' && A1.db.sources.some((s) => s.id === 'cloud-shared')) {
+      // já aplicado pelo fluxo antigo do catálogo compartilhado
+      return { added: 0, total: data.items.length, skipped: true };
+    }
+    db.channels = db.channels.filter((c) => c.sourceId !== sourceId);
+    const existing = new Set();
+    for (const c of db.channels) existing.add(String(c.url || '').trim().toLowerCase().replace(/\/+$/, ''));
+    let source = db.sources.find((s) => s.id === sourceId);
+    if (!source) {
+      source = { id: sourceId, name: sourceName, type: 'server', url: '', enabled: true, note: 'Lista no servidor', count: 0, status: 'ok', lastRefreshAt: meta.updatedAt || new Date().toISOString(), addedAt: new Date().toISOString() };
+      db.sources.push(source);
+    }
+    source.name = sourceName;
+    source.lastRefreshAt = meta.updatedAt || new Date().toISOString();
+    source.note = `Lista do servidor · ${fmtNum(data.items.length)} canais · ${meta.origin || 'upload'}`;
+    const fresh = [];
+    const seen = new Set();
+    const nowIso = new Date().toISOString();
+    for (const it of data.items) {
+      const k = it.url.trim().toLowerCase().replace(/\/+$/, '');
+      if (!k || existing.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      fresh.push(A1.fromSeedChannel({ id: 'sv_' + fresh.length.toString(36) + '_' + Math.random().toString(36).slice(2, 7), name: it.name, url: it.url, logo: it.logo, group: it.group, type: it.kind, source: sourceName, sourceId, tvgId: it.tvgId, addedAt: nowIso }));
+    }
+    for (let i = 0; i < fresh.length; i += 4000) Array.prototype.push.apply(db.channels, fresh.slice(i, i + 4000));
+    A1.recalcSourceCounts(); A1.save();
+    return { added: fresh.length, total: data.items.length };
+  }
+
+  async function loadPublicLists(opts = {}) {
+    try {
+      const lists = await listServerLists();
+      S.lists = lists; S.loaded = true;
+      const pub = lists.filter((l) => l.isPublic !== false);
+      let applied = 0;
+      for (const meta of pub) {
+        try {
+          const { data } = await fetchListData(meta.id);
+          const r = applyServerList(meta, data);
+          if (!r.skipped) applied++;
+        } catch (e) { S.status[meta.id] = 'erro: ' + (e.message || e); }
+      }
+      if (applied && opts.manual) A().toast(`${applied} lista(s) do servidor carregada(s) no painel.`, 'ok', 3500);
+      if (applied) { A().refreshBadges(); if (A().state.route === 'servidor') renderServerView($('#view')); }
+      return lists;
+    } catch (e) { S.error = e.message || String(e); return []; }
+  }
+
+  // ---------- UI: aba Servidor ----------
+  function statusBadge(st) {
+    const map = { ok: ['Funcionando', 'badge-green'], parcial: ['Com falhas', 'badge-amber'], offline: ['Offline', 'badge-red'], unknown: ['Não checada', 'badge-gray'] };
+    const [label, cls] = map[st] || map.unknown;
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+  function renderServerView(view) {
+    const hasCode = !!C().adminCode();
+    view.innerHTML = `
+      <div class="stack">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h3 class="card-title" style="margin-bottom:4px">🗄 Listas no servidor</h3>
+              <div class="small muted">Todas as listas enviadas ficam salvas no Firestore (inclusive as que não funcionam) até que o administrador as apague. Apagar aqui remove a lista e todas as partes do servidor. Visitantes só leem e usam.</div>
+            </div>
+            <div class="row">
+              <button class="btn btn-sm" id="srvRefreshBtn">↻ Atualizar lista</button>
+              <button class="btn btn-sm ${hasCode ? '' : 'btn-primary'}" id="srvCodeBtn">${hasCode ? '🔑 Código admin salvo' : '🔑 Informar código admin'}</button>
+            </div>
+          </div>
+          <div class="row mt-12">
+            <button class="btn btn-primary btn-sm" id="srvSaveCurrent">⬆ Salvar meus canais atuais no servidor</button>
+            <button class="btn btn-sm" id="srvCheckAll">✓ Checar status das listas</button>
+            <span class="small muted">Status: funcionando / com falhas / offline (baseado no checador ou nas últimas checagens).</span>
+          </div>
+          <div class="row mt-8">
+            <label class="row small" style="gap:6px;cursor:pointer"><input type="checkbox" class="checkbox" id="srvAutoSave" checked> Salvar automaticamente no servidor ao importar listas (quando houver código admin salvo)</label>
+          </div>
+        </div>
+        <div id="srvList" class="grid grid-2"><div class="card"><div class="skel" style="height:110px"></div></div><div class="card"><div class="skel" style="height:110px"></div></div></div>
+      </div>`;
+    $('#srvRefreshBtn').onclick = async () => { S.loaded = false; await refreshServerLists(); };
+    $('#srvCodeBtn').onclick = () => openAdminCodeModal();
+    $('#srvCheckAll').onclick = async () => {
+      const lists = S.lists;
+      if (!lists.length) return;
+      A().toast('Baixando listas para checar status...', 'info', 1800);
+      for (const meta of lists) {
+        try {
+          const { data } = await fetchListData(meta.id);
+          let on = 0, off = 0;
+          for (const it of data.items) {
+            const st = await quickCheck(it.url);
+            if (st === 'online') on++; else if (st === 'offline') off++;
+          }
+          let st = 'unknown';
+          if (on > 0 && off === 0) st = 'ok'; else if (on > 0) st = 'parcial'; else if (off > 0) st = 'offline';
+          if (st !== meta.status && C().adminCode()) { await writeDoc(LISTS, meta.id, Object.assign({}, meta, { status: st, updatedAt: meta.updatedAt }), C().adminCode()); }
+          S.status[meta.id] = st;
+        } catch (e) { S.status[meta.id] = 'erro'; }
+      }
+      await refreshServerLists();
+    };
+    $('#srvSaveCurrent').onclick = async () => {
+      const code = C().adminCode() || await askCode();
+      if (!code) return;
+      try {
+        const name = `Meus canais (${new Date().toLocaleString('pt-BR')})`;
+        await saveListToServer({ id: 'list_' + Date.now().toString(36), name, origin: 'painel', channels: A().db.channels, sourceType: 'upload', code });
+        A().toast('Canais salvos no servidor', 'ok');
+        await refreshServerLists();
+      } catch (e) { A().toast('Falha ao salvar: ' + (e.message || e), 'err', 5000); }
+    };
+    refreshServerLists();
+  }
+
+  async function quickCheck(url) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      const res = await fetch(url, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(t);
+      return 'unknown';
+    } catch (_) { return 'offline'; }
+  }
+
+  async function refreshServerLists() {
+    const box = $('#srvList');
+    if (!box) return;
+    try {
+      const lists = await listServerLists();
+      S.lists = lists;
+      if (!lists.length) {
+        box.innerHTML = `<div class="card empty" style="grid-column:1/-1"><h4>Nenhuma lista no servidor</h4><div class="small">Importe uma lista em Fontes/Player e marque "Salvar no servidor", ou clique em "Salvar meus canais atuais no servidor".</div></div>`;
+        return;
+      }
+      box.innerHTML = lists.map((l) => {
+        const st = S.status[l.id] || l.status || 'unknown';
+        const when = l.updatedAt ? new Date(l.updatedAt).toLocaleString('pt-BR') : '—';
+        return `<div class="card source-card" data-srv="${esc(l.id)}">
+          <div class="head"><div style="flex:1;min-width:0">
+            <div class="row" style="gap:6px"><span class="name">${esc(l.name)}</span>${statusBadge(st)}${l.id === 'shared-catalog' ? '<span class="badge badge-blue">Catálogo compartilhado</span>' : ''}</div>
+            <div class="meta">${fmtNum(l.channelCount || 0)} canais · ${fmtNum(l.groups || 0)} grupos · ${fmtNum(l.parts || 1)} parte(s) · ${esc(l.origin || 'upload')}</div>
+            <div class="meta">Atualizada: ${esc(when)} · autor: ${esc(l.author || 'Administrador')}</div>
+          </div></div>
+          <div class="foot">
+            <button class="btn btn-sm btn-primary" data-srv-use="${esc(l.id)}">▶ Usar no painel/Player</button>
+            <button class="btn btn-sm" data-srv-dl="${esc(l.id)}">⬇ Baixar .m3u</button>
+            <button class="btn btn-sm" data-srv-rename="${esc(l.id)}">Renomear</button>
+            <button class="btn btn-sm" data-srv-refresh="${esc(l.id)}">Atualizar</button>
+            <button class="btn btn-sm btn-danger" data-srv-del="${esc(l.id)}">Apagar do servidor</button>
+          </div>
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-srv-use]').forEach((b) => b.onclick = async () => {
+        try {
+          const { meta, data } = await fetchListData(b.dataset.srvUse);
+          const r = applyServerList(meta, data);
+          A().refreshBadges();
+          A().toast(`Lista "${meta.name}" aplicada: ${fmtNum(r.added)} canais adicionados.`, 'ok', 3500);
+          if (window.IPTVPlayer) window.IPTVPlayer.openSource(meta.id === 'shared-catalog' ? 'cloud-shared' : 'srv_' + meta.id);
+        } catch (e) { A().toast('Falha ao usar lista: ' + (e.message || e), 'err', 5000); }
+      });
+      box.querySelectorAll('[data-srv-dl]').forEach((b) => b.onclick = async () => {
+        try {
+          const { meta, data } = await fetchListData(b.dataset.srvDl);
+          const items = data.items.map((it) => ({ name: it.name, url: it.url, logo: it.logo, group: it.group, type: it.kind, tvgId: it.tvgId }));
+          const parts = A().buildM3UParts(items);
+          A().downloadBlobObj(new Blob(parts, { type: 'audio/x-mpegurl;charset=utf-8' }), `${A().slug(meta.name)}.m3u`);
+          A().toast(`Download de ${meta.name} iniciado`, 'ok');
+        } catch (e) { A().toast('Falha ao baixar: ' + (e.message || e), 'err', 5000); }
+      });
+      box.querySelectorAll('[data-srv-rename]').forEach((b) => b.onclick = () => {
+        const l = S.lists.find((x) => x.id === b.dataset.srvRename);
+        openModalRename(l);
+      });
+      box.querySelectorAll('[data-srv-refresh]').forEach((b) => b.onclick = async () => {
+        const l = S.lists.find((x) => x.id === b.dataset.srvRefresh);
+        const code = C().adminCode() || await askCode();
+        if (!code) return;
+        try {
+          const { data } = await fetchListData(l.id);
+          let channels = data.items.map((it) => ({ name: it.name, url: it.url, logo: it.logo, group: it.group, type: it.kind, tvgId: it.tvgId, status: 'unknown' }));
+          // se existirem canais locais desta lista, usa o estado local (com status do checador)
+          const local = A().db.channels.filter((c) => c.sourceId === l.id || c.sourceId === 'srv_' + l.id || (l.id === 'shared-catalog' && c.sourceId === 'cloud-shared'));
+          if (local.length) channels = local;
+          await saveListToServer({ id: l.id, name: l.name, origin: l.origin, channels, sourceType: l.sourceType, author: l.author, localSourceId: l.localSourceId, code });
+          A().toast(`Lista "${l.name}" atualizada no servidor`, 'ok');
+          await refreshServerLists();
+        } catch (e) { A().toast('Falha ao atualizar: ' + (e.message || e), 'err', 5000); }
+      });
+      box.querySelectorAll('[data-srv-del]').forEach((b) => b.onclick = async () => {
+        const l = S.lists.find((x) => x.id === b.dataset.srvDel);
+        if (!await A().confirmDialog(`Apagar a lista "${l.name}" do servidor? Isso remove a lista e todas as ${l.parts || 1} parte(s) do Firestore para todos os visitantes. Não é possível desfazer.`, { confirmText: 'Apagar do servidor' })) return;
+        const code = C().adminCode() || await askCode();
+        if (!code) return;
+        try {
+          await deleteListFromServer(l.id, code);
+          // remove também os canais locais dessa lista
+          const sid = l.id === 'shared-catalog' ? 'cloud-shared' : 'srv_' + l.id;
+          A().db.channels = A().db.channels.filter((c) => c.sourceId !== sid);
+          A().db.sources = A().db.sources.filter((s) => s.id !== sid);
+          A().recalcSourceCounts(); A().save(); A().refreshBadges();
+          A().toast(`Lista "${l.name}" apagada do servidor`, 'ok', 4000);
+          await refreshServerLists();
+        } catch (e) { A().toast('Falha ao apagar: ' + (e.message || e), 'err', 5000); }
+      });
+    } catch (e) {
+      box.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="notice">Não foi possível ler as listas do servidor: ${esc(e.message || e)}</div></div>`;
+    }
+  }
+
+  function askCode() {
+    return new Promise((resolve) => {
+      A().openModal({
+        title: 'Código de administrador',
+        body: `<div class="small muted mb-12">Informe o código de administrador para salvar, renomear ou apagar listas no servidor.</div><input class="input" type="password" id="srvCodeInput" placeholder="Código de administrador" autocomplete="off">`,
+        footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-primary" data-ok>Confirmar</button>`,
+        onMount(root, close) {
+          const inp = root.querySelector('#srvCodeInput'); setTimeout(() => inp.focus(), 40);
+          const ok = () => { const v = inp.value.trim(); if (!v) return; C().setAdminCode(v); resolve(v); close(); };
+          root.querySelector('[data-cancel]').onclick = () => { close(); resolve(null); };
+          root.querySelector('[data-ok]').onclick = ok;
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+        },
+        onClose() { resolve(null); },
+      });
+    });
+  }
+  function openAdminCodeModal() {
+    A().openModal({
+      title: 'Código de administrador',
+      body: `<div class="field"><label>Código salvo neste navegador</label><input class="input" type="password" id="srvCodeInput2" value="${esc(C().adminCode())}" placeholder="Digite o código de administrador" autocomplete="off"></div><div class="small muted mt-8">Sem código você pode usar e baixar as listas, mas não salvar, renomear nem apagar.</div>`,
+      footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-primary" data-ok>Salvar código</button>`,
+      onMount(root, close) {
+        root.querySelector('[data-cancel]').onclick = close;
+        root.querySelector('[data-ok]').onclick = () => { C().setAdminCode(root.querySelector('#srvCodeInput2').value.trim()); close(); A().toast('Código salvo', 'ok'); refreshServerLists(); const b = $('#srvCodeBtn'); if (b) b.textContent = '🔑 Código admin salvo'; };
+      },
+    });
+  }
+  function openModalRename(l) {
+    A().openModal({
+      title: 'Renomear lista no servidor',
+      body: `<div class="field"><label>Novo nome</label><input class="input" id="srvRenameInput" value="${esc(l.name)}"></div>`,
+      footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-primary" data-ok>Salvar</button>`,
+      onMount(root, close) {
+        root.querySelector('[data-cancel]').onclick = close;
+        root.querySelector('[data-ok]').onclick = async () => {
+          const name = root.querySelector('#srvRenameInput').value.trim();
+          if (!name) { A().toast('Informe um nome', 'err'); return; }
+          const code = C().adminCode() || await askCode();
+          if (!code) return;
+          try { await renameListOnServer(l.id, name, code); A().toast('Lista renomeada', 'ok'); close(); await refreshServerLists(); }
+          catch (e) { A().toast('Falha ao renomear: ' + (e.message || e), 'err', 5000); }
+        };
+      },
+    });
+  }
+
+  // ---------- Auto-save ao importar ----------
+  async function autoSaveSource(source, origin) {
+    if (!source || !C()) return null;
+    const code = C().adminCode();
+    if (!code) return null;
+    const chk = $('#srcSaveServer');
+    if (chk && !chk.checked) return null;
+    const channels = A().db.channels.filter((c) => c.sourceId === source.id);
+    if (!channels.length) return null;
+    try {
+      const meta = await saveListToServer({ id: 'list_' + source.id.replace(/^src_/, ''), name: source.name, origin: origin || source.type || 'upload', channels, sourceType: source.type, localSourceId: source.id, code });
+      A().toast(`Lista "${meta.name}" salva no servidor (${fmtNum(meta.channelCount)} canais).`, 'ok', 3500);
+      return meta;
+    } catch (e) {
+      A().toast('Não foi possível salvar a lista no servidor: ' + (e.message || e), 'err', 5000);
+      return null;
+    }
+  }
+
+  // ---------- Boot ----------
+  async function boot() {
+    try { await window.__IPTV_READY__; } catch (_) {}
+    if (!C()) return;
+    // 1) catálogo compartilhado antigo (shared/meta) — mantido para compatibilidade
+    try { await C().pull({}); } catch (_) {}
+    // 2) listas no servidor
+    setTimeout(() => { loadPublicLists({}).catch(() => {}); }, 200);
+  }
+
+  window.IPTVServer = {
+    listServerLists, fetchListData, saveListToServer, deleteListFromServer, renameListOnServer, applyServerList, loadPublicLists,
+    renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S,
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<script>
+/* Premium: Home estilo streaming, perfis, busca global, modo TV, onboarding */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => A().esc(s);
+  const fmtNum = (n) => A().fmtNum(n);
+
+  const DEFAULT_PROFILES = [
+    { id: 'adulto', name: 'Adulto', avatar: '🧑', desc: 'Acesso completo', kids: false, pin: '' },
+    { id: 'infantil', name: 'Infantil', avatar: '🧒', desc: 'Só conteúdo infantil e ao vivo', kids: true, pin: '' },
+    { id: 'convidado', name: 'Convidado', avatar: '👤', desc: 'Sem histórico nem favoritos', kids: false, guest: true, pin: '' },
+  ];
+  const KIDS_RE = /(infantil|kids|anima|desenho|cartoon|family|fam[ií]lia|turma|pou|peppa|galinha|masha|disney|nick|cartoonito|baby|beb[eê]|crian[cç])/i;
+  const CATEGORY_ROWS = [
+    { key: 'noticias', title: 'Notícias', re: /(not[ií]cia|news|jornal|informa)/i },
+    { key: 'esportes', title: 'Esportes', re: /(esporte|sport|futebol|football|soccer|nba|ufc|luta|f1|motor)/i },
+    { key: 'filmes', title: 'Filmes', re: /(filme|movie|cinema|lan[cç]amento|a[cç][aã]o|com[eé]dia|a[cç][aã]o|drama|terror|suspense)/i, type: 'movie' },
+    { key: 'series', title: 'Séries', re: /(s[eé]rie|series|temporada|novela|anime|dorama)/i, type: 'series' },
+    { key: 'infantil', title: 'Infantil', re: KIDS_RE },
+    { key: 'documentarios', title: 'Documentários', re: /(document|docu|natureza|hist[oó]ria|ci[eê]ncia|discovery|history)/i },
+    { key: 'musica', title: 'Música', re: /(m[uú]sica|music|show|concert|clipe|mtv|funk|sertanejo|gospel)/i },
+    { key: 'religioso', title: 'Religioso', re: /(relig|gospel|igreja|deus|jesus|crist[aã]o|cat[oó]lic|evang)/i },
+    { key: 'variedades', title: 'Variedades', re: /(variedade|entretenimento|geral|general|lifestyle|estilo)/i },
+  ];
+  let homeState = { obStep: 0, rowLimit: 18 };
+  let searchTimer = null;
+  let gsResults = [];
+  let gsIndex = -1;
+
+  function ensureProfiles() {
+    const s = A().db.settings;
+    if (!s.profiles || typeof s.profiles !== 'object') s.profiles = { active: 'adulto', list: DEFAULT_PROFILES.map((p) => Object.assign({}, p)), pinAdult: '' };
+    if (!Array.isArray(s.profiles.list) || !s.profiles.list.length) s.profiles.list = DEFAULT_PROFILES.map((p) => Object.assign({}, p));
+    for (const d of DEFAULT_PROFILES) { if (!s.profiles.list.some((p) => p.id === d.id)) s.profiles.list.push(Object.assign({}, d)); }
+    if (!s.profiles.list.some((p) => p.id === s.profiles.active)) s.profiles.active = 'adulto';
+    if (!Array.isArray(s.history)) s.history = [];
+    if (s.tvMode === undefined) s.tvMode = false;
+    return s.profiles;
+  }
+  function activeProfile() { const p = ensureProfiles(); return p.list.find((x) => x.id === p.active) || p.list[0]; }
+  function allows(ch) {
+    const prof = activeProfile();
+    if (ch.type === 'adult') return false;
+    if (prof.kids) {
+      if (ch.type !== 'live') return false;
+      return KIDS_RE.test((ch.group || '') + ' ' + (ch.name || ''));
+    }
+    return true;
+  }
+  function visibleChannels() {
+    return A().db.channels.filter(allows);
+  }
+
+  // ---------- Histórico ----------
+  function recordHistory(id) {
+    const s = A().db.settings;
+    if (!Array.isArray(s.history)) s.history = [];
+    const prof = activeProfile();
+    if (prof.guest) return;
+    s.history = s.history.filter((h) => h.id !== id);
+    s.history.unshift({ id, at: new Date().toISOString() });
+    if (s.history.length > 40) s.history.length = 40;
+    A().save();
+  }
+  function historyItems() {
+    const s = A().db.settings;
+    const pos = (s.player && s.player.positions) || {};
+    const out = [];
+    const seen = new Set();
+    const list = Array.isArray(s.history) ? s.history : [];
+    for (const h of list) {
+      const ch = A().getChannel(h.id);
+      if (!ch || seen.has(ch.id) || !allows(ch)) continue;
+      seen.add(ch.id);
+      out.push({ ch, at: h.at, pos: pos[ch.id] || 0 });
+      if (out.length >= 14) break;
+    }
+    const last = s.player && s.player.lastChannelId ? A().getChannel(s.player.lastChannelId) : null;
+    if (last && !seen.has(last.id) && allows(last)) out.unshift({ ch: last, at: new Date().toISOString(), pos: pos[last.id] || 0 });
+    return out;
+  }
+
+  // ---------- Cards / fileiras ----------
+  function logoSrc(ch) { return ch.logo ? `<img src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>`; }
+  function cardHtml(ch, opts = {}) {
+    const pct = opts.pct || 0;
+    return `<button class="home-card" data-play="${esc(ch.id)}" title="${esc(ch.name)}" aria-label="Assistir ${esc(ch.name)}">
+      <div class="hc-art">${logoSrc(ch)}
+        ${ch.type === 'live' ? '<span class="hc-live">AO VIVO</span>' : `<span class="hc-kind">${ch.type === 'movie' ? 'FILME' : ch.type === 'series' ? 'SÉRIE' : esc(ch.type || '')}</span>`}
+      </div>
+      <div class="hc-body"><div class="hc-name">${esc(ch.name)}</div><div class="hc-sub">${esc(ch.group || '')}${opts.sub ? ' · ' + esc(opts.sub) : ''}</div></div>
+      ${pct > 0 ? `<div class="hc-progress"><i style="width:${Math.min(100, Math.round(pct))}%"></i></div>` : ''}
+    </button>`;
+  }
+  function rowHtml(title, items, opts = {}) {
+    if (!items.length && !opts.always) return '';
+    const max = opts.limit || homeState.rowLimit;
+    const cards = items.slice(0, max).map((it) => cardHtml(it.ch || it, { pct: it.pos && it.ch && it.ch.type !== 'live' && opts.showProgress ? (it.pos / 600) * 100 : 0, sub: opts.subFn ? opts.subFn(it) : '' })).join('');
+    return `<section class="home-row" data-row="${esc(opts.key || title)}">
+      <div class="home-row-head"><h3>${esc(title)}</h3><span class="count">${fmtNum(items.length)}</span><span class="spacer"></span>${items.length > max ? `<button class="home-more" data-more="${esc(opts.key || title)}">Ver mais (${fmtNum(items.length - max)})</button>` : ''}${opts.viewAll ? `<button class="home-more" data-viewall="${esc(opts.viewAll.type || '')}|${esc(opts.viewAll.group || '')}|${esc(opts.viewAll.title || '')}">Ver todos</button>` : ''}</div>
+      ${items.length ? `<div class="home-row-scroll">${cards}</div>` : '<div class="home-empty-row">Nada por aqui ainda.</div>'}
+    </section>`;
+  }
+
+  // ---------- Home ----------
+  function renderHome(view) {
+    const A1 = A();
+    const s = A1.stats();
+    const prof = ensureProfiles();
+    const profile = activeProfile();
+    const db = A1.db;
+    if (profile.guest) { /* convidado: sem histórico */ }
+    const allowed = visibleChannels();
+    const hist = historyItems();
+    const favs = allowed.filter((c) => c.favorite).sort((a, b) => A1.nameKey(a) < A1.nameKey(b) ? -1 : 1);
+    const live = allowed.filter((c) => c.type === 'live');
+    const movies = allowed.filter((c) => c.type === 'movie');
+    const series = allowed.filter((c) => c.type === 'series');
+    const heroItem = hist[0] || null;
+    let hero = heroItem ? heroItem.ch : (favs[0] || live.find((c) => c.logo) || allowed[0] || null);
+    if (profile.kids) { const kid = allowed.find((c) => KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))); if (kid) hero = kid; }
+    const sAny = A1.stats();
+    const maxGroup = Math.max(1, ...sAny.topGroups.slice(0, 10).map((g) => g.count));
+    const onboardDone = !!db.settings.onboardingDone;
+
+    const catRows = CATEGORY_ROWS.map((cat) => {
+      const items = allowed.filter((c) => {
+        if (cat.type && c.type !== cat.type) return false;
+        if (cat.key === 'infantil' && !KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) return false;
+        return cat.re.test((c.group || '') + ' ' + (c.name || ''));
+      }).slice(0, 60);
+      if (cat.key === 'filmes' && items.length < 4 && movies.length) return rowHtml(cat.title, movies, { key: cat.key, viewAll: { type: 'movie', title: cat.title } });
+      if (cat.key === 'series' && items.length < 4 && series.length) return rowHtml(cat.title, series, { key: cat.key, viewAll: { type: 'series', title: cat.title } });
+      if (profile.kids && cat.key !== 'infantil') return '';
+      return rowHtml(cat.title, items, { key: cat.key });
+    }).join('');
+
+    view.innerHTML = `
+      <div class="home" id="homeRoot">
+        ${(!onboardDone || homeState.obStep === 1) ? `<div class="home-onboard" id="homeOnboard">
+          <span class="ob-ico">${homeState.obStep === 0 ? '📺' : '🚀'}</span>
+          <div style="flex:1;min-width:220px">
+            <h3>${homeState.obStep === 0 ? 'Bem-vindo ao seu IPTV Painel' : 'Tudo pronto para assistir'}</h3>
+            <div class="small muted">${homeState.obStep === 0 ? 'Envie sua lista M3U/M3U8 ou use o catálogo público já incluído. Tudo fica salvo no seu navegador.' : 'Use a busca no topo, os perfis (Adulto, Infantil, Convidado), o Modo TV e o Player com tela estendida, Cast e PiP.'}</div>
+            <div class="ob-steps"><span class="ob-dot on"></span><span class="ob-dot ${homeState.obStep === 1 ? 'on' : ''}"></span></div>
+          </div>
+          <div class="row">
+            ${homeState.obStep === 0 ? `<button class="btn btn-primary btn-sm" id="obImport">Enviar minha lista M3U</button><button class="btn btn-sm" id="obCatalog">Usar catálogo embutido</button><button class="btn btn-sm btn-ghost" id="obSkip">Pular</button>` : `<button class="btn btn-primary btn-sm" id="obFinish">Começar a assistir</button><button class="btn btn-sm" id="obImport2">Enviar lista</button>`}
+          </div>
+        </div>` : ''}
+
+        <div class="home-hero" id="homeHero">
+          <div class="home-hero-content">
+            ${hero ? `<div class="home-hero-logo">${hero.logo ? `<img src="${esc(hero.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((hero.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((hero.name || '?').charAt(0).toUpperCase())}</span>`}</div>
+            <div class="home-hero-text">
+              <span class="home-kicker">${heroItem ? '▶ Continuar assistindo' : '★ Destaque de hoje'}</span>
+              <h2>${esc(hero.name)}</h2>
+              <div class="hero-meta">${esc(hero.group || 'Sem grupo')} · ${esc(A1.KIND_LABEL[hero.type] || hero.type)}${hero.source ? ' · ' + esc(hero.source) : ''}</div>
+              <div class="hero-actions">
+                <button class="btn btn-primary btn-hero" id="heroPlay">${A1.ICON.play} ${heroItem ? 'Continuar' : 'Assistir agora'}</button>
+                <button class="btn btn-glass btn-hero" id="heroPlayer">${A1.ICON.tv} Abrir no Player</button>
+                <button class="btn btn-glass btn-hero" id="heroFav">${A1.ICON.star} ${hero.favorite ? 'Favorito' : 'Favoritar'}</button>
+              </div>
+            </div>` : `<div class="home-hero-text"><span class="home-kicker">IPTV Painel</span><h2>Nenhum canal ainda</h2><div class="hero-meta">Envie uma lista M3U/M3U8 para começar.</div><div class="hero-actions"><button class="btn btn-primary btn-hero" id="heroGoPlayer">${A1.ICON.upload} Abrir Player</button></div></div>`}
+          </div>
+        </div>
+
+        <div class="home-quick">
+          <button class="qcard" data-go="player"><span class="qico">▶</span><span><span class="qt">Abrir Player</span><br><span class="qs">Lista por grupos + TV</span></span></button>
+          <button class="qcard" id="qFavs"><span class="qico">⭐</span><span><span class="qt">Favoritos</span><br><span class="qs">${fmtNum(favs.length)} canais</span></span></button>
+          <button class="qcard" id="qHistory"><span class="qico">🕘</span><span><span class="qt">Histórico</span><br><span class="qs">${fmtNum(hist.length)} recentes</span></span></button>
+          <button class="qcard" id="qTvMode"><span class="qico">📺</span><span><span class="qt">Modo TV</span><br><span class="qs">${db.settings.tvMode ? 'Ativado' : 'Interface 10 pés'}</span></span></button>
+          <button class="qcard" data-go="config"><span class="qico">☁️</span><span><span class="qt">Nuvem / IA</span><br><span class="qs">Compartilhar e organizar</span></span></button>
+        </div>
+
+        <div id="homeRows">
+          ${rowHtml('Continuar assistindo', hist, { key: 'continue', showProgress: true, always: false })}
+          ${rowHtml('Favoritos', favs, { key: 'favs', viewAll: { title: 'Favoritos' } })}
+          ${profile.kids ? '' : rowHtml('Canais ao vivo', live, { key: 'live', viewAll: { type: 'live', title: 'Canais ao vivo' } })}
+          ${profile.kids ? '' : rowHtml('Filmes', movies, { key: 'movies', viewAll: { type: 'movie', title: 'Filmes' } })}
+          ${profile.kids ? '' : rowHtml('Séries', series, { key: 'series', viewAll: { type: 'series', title: 'Séries' } })}
+          ${catRows}
+          ${!allowed.length ? `<div class="card empty"><h4>Nenhum canal disponível</h4><div class="small">Vá em <strong>Player → Abrir M3U</strong> ou <strong>Fontes</strong> para importar sua lista.</div></div>` : ''}
+        </div>
+
+        <div class="home-stats" id="homeStats">
+          <h3 class="home-section-title">📊 Visão geral do painel</h3>
+          <div class="grid grid-4">
+            <div class="card stat" style="--glow:rgba(124,108,255,.18);--icon-bg:rgba(124,108,255,.18);--icon-color:#b6adff"><div class="stat-head">Total de canais</div><div class="stat-value">${fmtNum(s.total)}</div><div class="stat-foot">${fmtNum(s.sources)} fontes · ${fmtNum(s.enabledSources)} ativas · ${fmtNum(s.playlists)} playlists</div></div>
+            <div class="card stat" style="--glow:rgba(37,208,122,.16);--icon-bg:rgba(37,208,122,.16);--icon-color:#5ee6a0"><div class="stat-head">Canais online</div><div class="stat-value" style="color:#5ee6a0">${fmtNum(s.online)}</div><div class="stat-foot">Última checagem: ${A1.timeAgo(s.lastHealthCheck)}</div></div>
+            <div class="card stat" style="--glow:rgba(255,93,115,.14);--icon-bg:rgba(255,93,115,.15);--icon-color:#ff8b9c"><div class="stat-head">Canais offline</div><div class="stat-value" style="color:#ff8b9c">${fmtNum(s.offline)}</div><div class="stat-foot">${fmtNum(s.unknown)} desconhecidos · ${fmtNum(s.blocked)} bloqueados</div></div>
+            <div class="card stat" style="--glow:rgba(45,212,255,.14);--icon-bg:rgba(45,212,255,.14);--icon-color:#7ae3ff"><div class="stat-head">Playlists</div><div class="stat-value">${fmtNum(s.playlists)}</div><div class="stat-foot">${fmtNum(s.favorite)} favoritos</div></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card"><h3 class="card-title">Canais por grupo <span class="spacer"></span><span class="small muted">top ${Math.min(10, s.topGroups.length)}</span></h3>
+              ${s.topGroups.length ? `<div class="bars">${s.topGroups.slice(0, 10).map((g) => `<div class="bar-row" title="${esc(g.group)} — ${g.count} canais"><div class="bar-label">${esc(g.group)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, Math.round(g.count / maxGroup * 100))}%"></div></div><div class="bar-val">${fmtNum(g.count)}</div></div>`).join('')}</div>` : '<div class="empty small">Nenhum canal importado ainda.</div>'}
+              <div class="row mt-16">${['live', 'movie', 'series', 'adult'].map((k) => `<span class="badge ${A1.KIND_BADGE[k]}">${A1.KIND_PLURAL[k]}: ${fmtNum(s.byType[k] || 0)}</span>`).join('')}</div>
+            </div>
+            <div class="card"><h3 class="card-title">Perfil ativo: ${esc(profile.avatar)} ${esc(profile.name)}</h3>
+              <div class="small muted">${esc(profile.desc || '')}</div>
+              <div class="row mt-12"><button class="btn btn-sm" id="homeSwitchProfile">Trocar perfil</button><button class="btn btn-sm" data-go="canais">Gerenciar canais</button><button class="btn btn-sm" data-go="dashboard">Dashboard completo</button></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    // Bindings
+    view.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => A1.navigate(b.dataset.go));
+    const playCh = (id) => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(id); };
+    view.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => playCh(b.dataset.play));
+    const heroPlay = $('#heroPlay', view); if (heroPlay && hero) heroPlay.onclick = () => playCh(hero.id);
+    const heroPlayer = $('#heroPlayer', view); if (heroPlayer && hero) heroPlayer.onclick = () => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(hero.id); };
+    const heroFav = $('#heroFav', view); if (heroFav && hero) heroFav.onclick = () => { hero.favorite = !hero.favorite; A1.save(); A1.toast(hero.favorite ? 'Adicionado aos favoritos' : 'Removido dos favoritos', 'ok', 1500); renderHome(view); };
+    const hgp = $('#heroGoPlayer', view); if (hgp) hgp.onclick = () => A1.navigate('player');
+    const qf = $('#qFavs', view); if (qf) qf.onclick = () => { Object.assign(A1.state.channels, { favoritesOnly: true, search: '', group: '', type: '', status: '', page: 1 }); A1.navigate('canais'); };
+    const qh = $('#qHistory', view); if (qh) qh.onclick = () => { A1.navigate('player'); };
+    const qt = $('#qTvMode', view); if (qt) qt.onclick = () => { toggleTvMode(); renderHome(view); };
+    const sp = $('#homeSwitchProfile', view); if (sp) sp.onclick = () => openProfilesModal();
+    view.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => { homeState.rowLimit += 18; renderHome(view); });
+    view.querySelectorAll('[data-viewall]').forEach((b) => b.onclick = () => {
+      const [type, group, title] = b.dataset.viewall.split('|');
+      Object.assign(A1.state.channels, { search: group || (title === 'Favoritos' ? '' : ''), group: '', type: type || '', favoritesOnly: title === 'Favoritos', status: '', page: 1 });
+      if (group) A1.state.channels.group = group;
+      A1.navigate('canais');
+    });
+    // onboarding
+    const obImport = $('#obImport', view) || $('#obImport2', view);
+    if (obImport) obImport.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); A1.navigate('player'); setTimeout(() => { const fi = $('#pvFile'); if (fi) fi.click(); }, 400); };
+    const obCatalog = $('#obCatalog', view); if (obCatalog) obCatalog.onclick = () => { homeState.obStep = 1; renderHome(view); };
+    const obSkip = $('#obSkip', view); if (obSkip) obSkip.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); renderHome(view); };
+    const obFinish = $('#obFinish', view); if (obFinish) obFinish.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); renderHome(view); };
+    refreshProfileChip();
+    updateTvBadge();
+  }
+
+  // ---------- Perfis ----------
+  function profileChipHtml() {
+    const p = activeProfile();
+    return `<span class="pav">${esc(p.avatar || '👤')}</span><span class="hide-mobile">${esc(p.name)}</span>`;
+  }
+  function refreshProfileChip() { const el = $('#profileChip'); if (el) el.innerHTML = profileChipHtml(); }
+  async function switchProfile(id) {
+    const profs = ensureProfiles();
+    const target = profs.list.find((p) => p.id === id);
+    if (!target) return false;
+    if (target.pin) {
+      const pin = await askPin(`Digite o PIN do perfil ${target.name}`, 'PIN do perfil');
+      if (pin === null) return false;
+      if (String(pin) !== String(target.pin)) { A().toast('PIN incorreto', 'err'); return false; }
+    }
+    profs.active = id;
+    A().save();
+    refreshProfileChip();
+    A().toast(`Perfil ativo: ${target.avatar} ${target.name}`, 'ok', 2000);
+    if (A().state.route === 'home') renderHome($('#view'));
+    return true;
+  }
+  function askPin(message, title) {
+    return new Promise((resolve) => {
+      A().openModal({
+        title: title || 'PIN',
+        body: `<div class="small muted mb-12">${esc(message)}</div><input class="input" id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off">`,
+        footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-primary" data-ok>Confirmar</button>`,
+        onMount(root, close) {
+          const inp = root.querySelector('#pinInput'); setTimeout(() => inp.focus(), 50);
+          const ok = () => { const v = inp.value; resolve(v); close(); };
+          root.querySelector('[data-cancel]').onclick = () => { close(); resolve(null); };
+          root.querySelector('[data-ok]').onclick = ok;
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+        },
+        onClose() { resolve(null); },
+      });
+    });
+  }
+  function openProfilesModal() {
+    const profs = ensureProfiles();
+    A().openModal({
+      title: 'Perfis de usuário',
+      wide: true,
+      body: `<div class="profile-grid" id="profileGrid">
+        ${profs.list.map((p) => `<button class="profile-card ${p.id === profs.active ? 'active' : ''}" data-profile="${esc(p.id)}"><span class="pav">${esc(p.avatar)}</span><span class="pn">${esc(p.name)}${p.pin ? ' 🔒' : ''}</span><span class="pd">${esc(p.desc || '')}</span></button>`).join('')}
+      </div>
+      <div class="hr"></div>
+      <div class="form-grid">
+        <div class="field"><label>PIN do perfil selecionado (opcional)</label><input class="input" id="profPin" type="password" inputmode="numeric" maxlength="8" placeholder="Deixe vazio para não exigir PIN" value="${esc((profs.list.find((p) => p.id === profs.active) || {}).pin || '')}"></div>
+        <div class="field"><label>PIN para conteúdo adulto (opcional)</label><input class="input" id="profAdultPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN para liberar canais adultos" value="${esc(profs.pinAdult || '')}"></div>
+      </div>
+      <div class="small muted mt-8">Perfis Infantil filtram apenas conteúdo infantil/ao vivo. Convidado não guarda histórico. PINs ficam salvos apenas neste navegador (proteção local, não é segurança forte).</div>`,
+      footer: `<button class="btn" data-close>Fechar</button><button class="btn btn-primary" id="profSave">Salvar PINs</button>`,
+      onMount(root, close) {
+        root.querySelectorAll('[data-profile]').forEach((b) => b.onclick = async () => {
+          const id = b.dataset.profile;
+          const ok = await switchProfile(id);
+          if (ok) { close(); if (A().state.route === 'home') renderHome($('#view')); }
+        });
+        root.querySelector('#profSave').onclick = () => {
+          const cur = profs.list.find((p) => p.id === profs.active);
+          if (cur) cur.pin = root.querySelector('#profPin').value.trim();
+          profs.pinAdult = root.querySelector('#profAdultPin').value.trim();
+          A().save(); close(); A().toast('PINs salvos', 'ok');
+        };
+      },
+    });
+  }
+
+  // ---------- Modo TV ----------
+  function applyTvMode() {
+    const on = !!ensureProfiles() && !!A().db.settings.tvMode;
+    document.body.classList.toggle('tv-mode', on);
+    const b = $('#tvModeBtn'); if (b) { b.classList.toggle('on', on); b.title = on ? 'Sair do Modo TV' : 'Modo TV (interface para 10 pés)'; }
+  }
+  function toggleTvMode() {
+    A().db.settings.tvMode = !A().db.settings.tvMode;
+    A().save(); applyTvMode();
+    A().toast(A().db.settings.tvMode ? 'Modo TV ativado — use as setas e Enter' : 'Modo TV desativado', 'ok', 2000);
+    updateTvBadge();
+  }
+  function updateTvBadge() {
+    const on = !!A().db.settings.tvMode;
+    const b = $('#tvModeBtn'); if (b) b.classList.toggle('on', on);
+  }
+
+  // ---------- Busca global ----------
+  function globalSearch(q) {
+    const A1 = A();
+    const query = A1.normText(q.trim());
+    if (!query) return [];
+    const out = [];
+    for (const c of A1.db.channels) {
+      if (!allows(c)) continue;
+      if (!A1.searchKey(c).includes(query)) continue;
+      const nk = A1.nameKey(c);
+      const score = nk.startsWith(query) ? 0 : nk.includes(query) ? 1 : 2;
+      out.push({ c, score });
+    }
+    out.sort((a, b) => a.score - b.score || (a.c.name < b.c.name ? -1 : 1));
+    return out.slice(0, 24).map((x) => x.c);
+  }
+  function renderGlobalResults(q) {
+    const box = $('#globalResults'); if (!box) return;
+    const qq = q.trim();
+    if (!qq) { box.classList.add('hidden'); box.innerHTML = ''; gsResults = []; return; }
+    gsResults = globalSearch(qq);
+    gsIndex = -1;
+    if (!gsResults.length) {
+      box.innerHTML = `<div class="gs-empty">Nenhum canal encontrado para “${esc(qq)}”.</div>`;
+    } else {
+      box.innerHTML = gsResults.map((c, i) => `<button class="gs-item" data-gs="${i}" tabindex="-1">${c.logo ? `<img class="gs-logo" src="${esc(c.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="gs-fb" style="display:none">${esc((c.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="gs-fb">${esc((c.name || '?').charAt(0).toUpperCase())}</span>`}<span class="gs-meta"><span class="gs-name">${esc(c.name)}</span><span class="gs-sub">${esc(c.group || '')} · ${esc(A().KIND_LABEL[c.type] || c.type)}</span></span></button>`).join('') +
+        `<div class="gs-foot"><button class="btn btn-sm btn-ghost" id="gsSeeAll">Ver todos em Canais (${fmtNum(gsResults.length)}+)</button></div>`;
+    }
+    box.classList.remove('hidden');
+    box.querySelectorAll('[data-gs]').forEach((b) => b.onclick = () => {
+      const ch = gsResults[Number(b.dataset.gs)];
+      box.classList.add('hidden');
+      if (ch && window.IPTVPlayer) window.IPTVPlayer.openChannel(ch.id);
+    });
+    const seeAll = $('#gsSeeAll', box); if (seeAll) seeAll.onclick = () => {
+      box.classList.add('hidden');
+      Object.assign(A().state.channels, { search: qq, group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1 });
+      A().navigate('canais');
+    };
+  }
+  function bindGlobalSearch() {
+    const inp = $('#globalSearch'); const box = $('#globalResults');
+    if (!inp) return;
+    inp.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => renderGlobalResults(inp.value), 140); });
+    inp.addEventListener('focus', () => { if (inp.value.trim()) renderGlobalResults(inp.value); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { box.classList.add('hidden'); inp.blur(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!gsResults.length) return;
+        gsIndex = (gsIndex + (e.key === 'ArrowDown' ? 1 : -1) + gsResults.length) % gsResults.length;
+        box.querySelectorAll('[data-gs]').forEach((b, i) => b.classList.toggle('active', i === gsIndex));
+        const el = box.querySelector(`[data-gs="${gsIndex}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (gsIndex >= 0 && gsResults[gsIndex] && window.IPTVPlayer) { box.classList.add('hidden'); window.IPTVPlayer.openChannel(gsResults[gsIndex].id); }
+        else if (inp.value.trim()) {
+          box.classList.add('hidden');
+          Object.assign(A().state.channels, { search: inp.value.trim(), group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1 });
+          A().navigate('canais');
+        }
+      }
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.topbar-search')) box.classList.add('hidden'); });
+  }
+
+  // ---------- Navegação por teclado / controle remoto ----------
+  function focusables() {
+    return $$('#view .home-card, #view .qcard, #view .home-more, #view .btn, #view [data-go], #view .profile-card').filter((el) => el.offsetParent !== null && !el.disabled);
+  }
+  function spatialMove(e) {
+    if (A().state.route !== 'home') return;
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (document.querySelector('#modalRoot .modal')) return;
+    const dir = e.key;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(dir)) return;
+    const els = focusables();
+    if (!els.length) return;
+    e.preventDefault();
+    const cur = document.activeElement && els.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { els[0].focus(); return; }
+    const r = cur.getBoundingClientRect();
+    let best = null, bestScore = Infinity;
+    for (const el of els) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect();
+      const dx = (b.left + b.width / 2) - (r.left + r.width / 2);
+      const dy = (b.top + b.height / 2) - (r.top + r.height / 2);
+      let valid = false, primary = 0, secondary = 0;
+      if (dir === 'ArrowRight') { valid = dx > 10; primary = dx; secondary = Math.abs(dy); }
+      if (dir === 'ArrowLeft') { valid = dx < -10; primary = -dx; secondary = Math.abs(dy); }
+      if (dir === 'ArrowDown') { valid = dy > 10; primary = dy; secondary = Math.abs(dx); }
+      if (dir === 'ArrowUp') { valid = dy < -10; primary = -dy; secondary = Math.abs(dx); }
+      if (!valid) continue;
+      const score = primary + secondary * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) { best.focus(); try { best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} }
+  }
+
+  function init() {
+    ensureProfiles();
+    applyTvMode();
+    bindGlobalSearch();
+    const chip = $('#profileChip'); if (chip) chip.onclick = () => openProfilesModal();
+    const tvb = $('#tvModeBtn'); if (tvb) tvb.onclick = () => toggleTvMode();
+    document.addEventListener('keydown', spatialMove);
+    document.addEventListener('iptv:playing', (e) => { if (e.detail && e.detail.id) recordHistory(e.detail.id); });
+    refreshProfileChip();
+  }
+
+  window.IPTVHome = {
+    render: renderHome, allows, visibleChannels, activeProfile, ensureProfiles, openProfilesModal, switchProfile,
+    toggleTvMode, applyTvMode, refreshProfileChip, historyItems, recordHistory, globalSearch, askPin, profileChipHtml,
+    _state: homeState,
+  };
+  function bootPremium() {
+    const run = () => { try { init(); } catch (e) { console.error('premium init', e); } };
+    let tries = 0;
+    const wait = () => {
+      if (window.__IPTV_READY__ && typeof window.__IPTV_READY__.then === 'function') { window.__IPTV_READY__.then(run, run); return; }
+      if (tries++ > 200) { run(); return; }
+      setTimeout(wait, 20);
+    };
+    wait();
+  }
+  bootPremium();
+})();
+
+</script>
+<script>
+/* Assistente IA (opcional): chave do usuário fica só no localStorage.
+ * Suporta OpenAI compatível e Gemini. Fallback local por heurística quando não há chave.
+ */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const esc = (s) => A().esc(s);
+  const fmtNum = (n) => A().fmtNum(n);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const KEY = 'iptv-panel-ai-v1';
+
+  const DEFAULTS = { provider: 'openai', apiKey: '', model: '', baseUrl: 'https://api.openai.com/v1' };
+  function getCfg() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { c = {}; }
+    return Object.assign({}, DEFAULTS, c);
+  }
+  function setCfg(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (_) {} }
+  function hasKey() { const c = getCfg(); return !!c.apiKey; }
+  function modelFor(c) { return c.model || (c.provider === 'gemini' ? 'gemini-1.5-flash' : 'gpt-4o-mini'); }
+
+  async function callAI(prompt, system) {
+    const c = getCfg();
+    if (!c.apiKey) { const e = new Error('Nenhuma chave de IA configurada. Cole sua chave em Configurações → Assistente IA.'); e.code = 'NOKEY'; throw e; }
+    const sys = system || 'Você é um assistente especializado em listas IPTV. Responda em português do Brasil, de forma objetiva.';
+    let url, init;
+    if (c.provider === 'gemini') {
+      const model = modelFor(c);
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(c.apiKey)}`;
+      init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: sys + '\n\n' + prompt }] }], generationConfig: { temperature: 0.2 } }) };
+    } else {
+      const base = String(c.baseUrl || DEFAULTS.baseUrl).replace(/\/+$/, '');
+      url = `${base}/chat/completions`;
+      init = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.apiKey }, body: JSON.stringify({ model: modelFor(c), temperature: 0.2, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }] }) };
+    }
+    let res;
+    try { res = await fetch(url, init); } catch (e) { throw new Error('Não foi possível conectar ao serviço de IA (rede/CORS). ' + (e.message || '')); }
+    if (!res.ok) {
+      let detail = '';
+      try { const j = await res.json(); detail = (j.error && (j.error.message || j.error.status)) || ''; } catch (_) {}
+      throw new Error(`Falha na API de IA (HTTP ${res.status})${detail ? ': ' + detail : ''}. Verifique a chave, o modelo e a URL.`);
+    }
+    let j;
+    try { j = await res.json(); } catch (_) { throw new Error('Resposta inválida da IA.'); }
+    let text = '';
+    if (c.provider === 'gemini') {
+      const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+      text = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
+    } else {
+      text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    }
+    if (!text) throw new Error('A IA não retornou texto.');
+    return String(text).trim();
+  }
+
+  // ---------- Heurísticas locais ----------
+  const GROUP_RULES = [
+    ['Esportes', /(esporte|sport|futebol|football|soccer|nba|ufc|luta|f1|motor|espn|band ?sport|premiere)/i],
+    ['Notícias', /(not[ií]cia|news|jornal|cnn|bbc|globo ?news|record ?news|band ?news|info)/i],
+    ['Filmes', /(filme|movie|cinema|lan[cç]amento|a[cç][aã]o|com[eé]dia|drama|terror|suspense|telecine)/i],
+    ['Séries', /(s[eé]rie|series|temporada|novela|anime|dorama)/i],
+    ['Infantil', /(infantil|kids|anima|desenho|cartoon|family|turma|peppa|masha|disney|nick|baby|crian[cç])/i],
+    ['Documentários', /(document|docu|natureza|hist[oó]ria|ci[eê]ncia|discovery|history|animal)/i],
+    ['Música', /(m[uú]sica|music|show|clipe|mtv|funk|sertanejo|gospel|r[aá]dio)/i],
+    ['Religioso', /(relig|igreja|deus|jesus|crist[aã]o|cat[oó]lic|evang|gospel)/i],
+  ];
+  function heuristicGroup(name, group) {
+    const t = (group || '') + ' ' + (name || '');
+    for (const [g, re] of GROUP_RULES) if (re.test(t)) return g;
+    return group || 'Variedades';
+  }
+  function cleanChannelName(name) {
+    return String(name || '').replace(/\s*\((?:\d{3,4}p|HD|SD|FHD|UHD|4K|LIVE|BACKUP)\)\s*/gi, ' ').replace(/\s+[-–|]\s*(HD|SD|FHD|4K|UHD)\s*$/i, '').replace(/\s{2,}/g, ' ').trim() || String(name || '');
+  }
+  function heuristicOrganize(channels) {
+    return channels.map((c) => {
+      const group = heuristicGroup(c.name, c.group);
+      const name = cleanChannelName(c.name);
+      const type = /filme|movie|cinema/i.test(group) ? 'movie' : /s[eé]rie|anime|novela/i.test(group) ? 'series' : (c.type === 'live' ? 'live' : c.type);
+      return { id: c.id, name, group, type, changed: name !== c.name || group !== c.group || type !== c.type };
+    }).filter((p) => p.changed);
+  }
+
+  // ---------- Organizar lista ----------
+  let org = { running: false, cancel: false };
+  function openOrganizeModal() {
+    const total = A().db.channels.filter((c) => c.type !== 'adult').length;
+    const c = getCfg();
+    A().openModal({
+      title: 'Organizar minha lista com IA',
+      wide: true,
+      body: `
+        <div class="stack" style="gap:12px">
+          <div class="notice blue small">A IA classifica os canais em grupos (Esportes, Notícias, Filmes, Séries, Infantil, Documentários, Música, Religioso, Variedades), corrige nomes e ajusta o tipo. Sem chave de IA, usa as regras locais (heurística). Nada é aplicado sem sua revisão.</div>
+          <div class="row">
+            <span class="badge badge-purple">${fmtNum(total)} canais</span>
+            <span class="badge ${hasKey() ? 'badge-green' : 'badge-gray'}">${hasKey() ? 'IA conectada (' + esc(c.provider) + ')' : 'Sem chave — modo local (heurística)'}</span>
+            <span style="flex:1"></span>
+            <label class="row small" style="gap:5px;cursor:pointer">Processar no máximo <select class="select" id="aiOrgLimit" style="width:auto;min-width:86px;padding:4px 26px 4px 8px;font-size:12px"><option value="200">200</option><option value="1000" selected>1.000</option><option value="5000">5.000</option><option value="0">Todos</option></select></label>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary" id="aiOrgStart">✨ Analisar e sugerir mudanças</button>
+            <button class="btn btn-danger" id="aiOrgCancel" disabled>Cancelar</button>
+          </div>
+          <div id="aiOrgProgress" class="hidden">
+            <div class="row-between mb-8"><strong id="aiOrgPhase">Analisando...</strong><span class="small muted" id="aiOrgCount"></span></div>
+            <div class="progress"><div class="progress-bar" id="aiOrgBar"></div></div>
+          </div>
+          <div id="aiOrgResult"></div>
+        </div>`,
+      footer: `<button class="btn" data-close>Fechar</button><button class="btn btn-primary" id="aiOrgApply" disabled>Aplicar mudanças</button>`,
+      onMount(root, close) {
+        let proposals = [];
+        const bar = (pct) => { const el = root.querySelector('#aiOrgBar'); if (el) el.style.width = pct + '%'; };
+        root.querySelector('#aiOrgStart').onclick = async () => {
+          if (org.running) return;
+          org.running = true; org.cancel = false;
+          proposals = [];
+          const startBtn = root.querySelector('#aiOrgStart'); startBtn.disabled = true;
+          root.querySelector('#aiOrgCancel').disabled = false;
+          root.querySelector('#aiOrgProgress').classList.remove('hidden');
+          root.querySelector('#aiOrgResult').innerHTML = '';
+          root.querySelector('#aiOrgApply').disabled = true;
+          const limit = Number(root.querySelector('#aiOrgLimit').value) || 0;
+          const all = A().db.channels.filter((c) => c.type !== 'adult');
+          const list = limit ? all.slice(0, limit) : all;
+          const useAI = hasKey();
+          const batchSize = useAI ? 40 : 500;
+          try {
+            if (!useAI) {
+              root.querySelector('#aiOrgPhase').textContent = 'Aplicando regras locais (heurística)...';
+              proposals = heuristicOrganize(list);
+              bar(100);
+              root.querySelector('#aiOrgCount').textContent = `${fmtNum(list.length)} canais analisados`;
+            } else {
+              for (let i = 0; i < list.length; i += batchSize) {
+                if (org.cancel) break;
+                const batch = list.slice(i, i + batchSize);
+                root.querySelector('#aiOrgPhase').textContent = `Analisando com IA... lote ${Math.floor(i / batchSize) + 1} de ${Math.ceil(list.length / batchSize)}`;
+                root.querySelector('#aiOrgCount').textContent = `${fmtNum(Math.min(list.length, i + batchSize))} de ${fmtNum(list.length)}`;
+                bar(Math.round(Math.min(list.length, i + batchSize) / list.length * 100));
+                const compact = batch.map((ch, idx) => `${idx}|${ch.name}|${ch.group}|${ch.type}`).join('\n');
+                const prompt = `Organize estes canais de IPTV. Responda SOMENTE com um array JSON (sem markdown), cada item {"i": índice, "name": "nome corrigido curto", "group": "categoria", "type": "live|movie|series"}. Use os grupos: Esportes, Notícias, Filmes, Séries, Infantil, Documentários, Música, Religioso, Variedades. Só inclua itens que precisam mudar.\n\n${compact}`;
+                try {
+                  const text = await callAI(prompt);
+                  const json = parseJsonArray(text);
+                  for (const it of json) {
+                    const ch = batch[Number(it.i)];
+                    if (!ch) continue;
+                    const name = String(it.name || ch.name).trim().slice(0, 300) || ch.name;
+                    const group = String(it.group || ch.group).trim().slice(0, 120) || ch.group;
+                    const type = ['live', 'movie', 'series'].includes(it.type) ? it.type : ch.type;
+                    if (name !== ch.name || group !== ch.group || type !== ch.type) proposals.push({ id: ch.id, name, group, type, changed: true });
+                  }
+                } catch (e) {
+                  root.querySelector('#aiOrgPhase').textContent = 'Erro: ' + (e.message || e);
+                  A().toast('Falha na IA: ' + (e.message || e), 'err', 6000);
+                  org.running = false; startBtn.disabled = false; root.querySelector('#aiOrgCancel').disabled = true;
+                  return;
+                }
+                await new Promise((r) => setTimeout(r, 0));
+              }
+            }
+            org.running = false; startBtn.disabled = false; root.querySelector('#aiOrgCancel').disabled = true;
+            const modeLabel = useAI ? 'IA' : 'regras locais';
+            root.querySelector('#aiOrgPhase').textContent = org.cancel ? 'Cancelado' : `Análise concluída (${modeLabel})`;
+            if (!proposals.length) {
+              root.querySelector('#aiOrgResult').innerHTML = `<div class="notice blue small">Nenhuma mudança sugerida — sua lista já está organizada. 🎉</div>`;
+              return;
+            }
+            const rows = proposals.slice(0, 200).map((p) => {
+              const ch = A().getChannel(p.id);
+              return `<tr><td>${esc(ch ? ch.name : p.id)}</td><td><span class="badge badge-green">${esc(p.name)}</span></td><td><span class="badge badge-purple">${esc(p.group)}</span></td><td>${esc(A().KIND_LABEL[p.type] || p.type)}</td></tr>`;
+            }).join('');
+            root.querySelector('#aiOrgResult').innerHTML = `<div class="row-between mb-8"><strong>${fmtNum(proposals.length)} sugestões de mudança</strong><span class="small muted">${proposals.length > 200 ? 'mostrando as 200 primeiras' : 'revise antes de aplicar'}</span></div>
+              <div class="ai-review"><table><thead><tr><th>Nome atual</th><th>Novo nome</th><th>Novo grupo</th><th>Novo tipo</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+            const apply = root.querySelector('#aiOrgApply');
+            apply.disabled = false;
+            apply.onclick = () => {
+              let n = 0;
+              for (const p of proposals) {
+                const ch = A().getChannel(p.id);
+                if (!ch) continue;
+                ch.name = p.name; ch.group = p.group; ch.type = p.type; ch._q = undefined; ch._n = undefined; n++;
+              }
+              A().save(); A().refreshBadges();
+              A().toast(`${fmtNum(n)} canais atualizados`, 'ok', 3000);
+              close();
+              if (A().state.route === 'canais') A().navigate('canais');
+              if (A().state.route === 'home' && window.IPTVHome) window.IPTVHome.render($('#view'));
+            };
+          } catch (e) {
+            org.running = false; startBtn.disabled = false;
+            A().toast('Erro ao organizar: ' + (e.message || e), 'err', 5000);
+          }
+        };
+        root.querySelector('#aiOrgCancel').onclick = () => { org.cancel = true; };
+        root.querySelector('[data-close]').onclick = () => { org.cancel = true; close(); };
+      },
+    });
+  }
+  function parseJsonArray(text) {
+    let t = String(text || '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+    const start = t.indexOf('['), end = t.lastIndexOf(']');
+    if (start >= 0 && end > start) t = t.slice(start, end + 1);
+    try { const j = JSON.parse(t); return Array.isArray(j) ? j : []; } catch (_) { return []; }
+  }
+
+  // ---------- Perguntar à IA ----------
+  function localCandidates(q) {
+    const A1 = A();
+    const tokens = A1.normText(q).split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+    const res = [];
+    for (const c of A1.db.channels) {
+      if (c.type === 'adult') continue;
+      const key = A1.searchKey(c);
+      let score = 0;
+      for (const t of tokens) if (key.includes(t)) score++;
+      if (score > 0) res.push({ c, score });
+    }
+    res.sort((a, b) => b.score - a.score || (a.c.name < b.c.name ? -1 : 1));
+    return res.slice(0, 40).map((x) => x.c);
+  }
+  function openAskModal() {
+    const c = getCfg();
+    A().openModal({
+      title: 'Perguntar à IA',
+      wide: true,
+      body: `
+        <div class="stack" style="gap:10px">
+          <div class="small muted">Pergunte em linguagem natural sobre a sua lista. Enviamos à IA apenas os canais relevantes encontrados localmente (não enviamos sua lista inteira). ${hasKey() ? '' : 'Sem chave de IA, respondemos com a busca local.'}</div>
+          <div class="row">
+            <div class="search-wrap" style="flex:1"><input class="input" id="aiAskInput" placeholder="Ex.: quais canais de esporte eu tenho? me sugira um filme de ação..." autocomplete="off"></div>
+            <button class="btn btn-primary" id="aiAskBtn">Perguntar</button>
+          </div>
+          <div class="row" id="aiAskSuggest">
+            <span class="ai-chip" data-q="Quais canais de esporte eu tenho?">Quais canais de esporte eu tenho?</span>
+            <span class="ai-chip" data-q="Me sugira um filme de ação da lista">Me sugira um filme de ação</span>
+            <span class="ai-chip" data-q="Quais canais de notícias estão na lista?">Canais de notícias</span>
+            <span class="ai-chip" data-q="Quais canais infantis eu tenho?">Canais infantis</span>
+          </div>
+          <div id="aiAskResult"></div>
+        </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+      onMount(root) {
+        const input = root.querySelector('#aiAskInput'); const out = root.querySelector('#aiAskResult');
+        const ask = async (q) => {
+          q = String(q || '').trim(); if (!q) return;
+          input.value = q;
+          out.innerHTML = `<div class="row"><div class="spinner" style="width:20px;height:20px"></div> Pensando...</div>`;
+          const cands = localCandidates(q);
+          if (!hasKey()) {
+            if (!cands.length) { out.innerHTML = `<div class="notice">Nenhum canal encontrado para “${esc(q)}”.</div>`; return; }
+            out.innerHTML = `<div class="small muted mb-8">Busca local (sem IA): ${fmtNum(cands.length)} canais relevantes</div><div class="ai-answer">${cands.slice(0, 12).map((ch) => `• <strong>${esc(ch.name)}</strong> — ${esc(ch.group || '')} (${esc(A().KIND_LABEL[ch.type] || ch.type)})`).join('\n')}</div>`;
+            return;
+          }
+          const ctx = cands.map((ch) => `${ch.name} | ${ch.group} | ${ch.type}`).join('\n') || '(nenhum canal corresponde diretamente à busca)';
+          try {
+            const answer = await callAI(`Pergunta do usuário: ${q}\n\nCanais relevantes da lista local (nome | grupo | tipo):\n${ctx}\n\nResponda em português, curto e direto, citando apenas canais desta lista.`);
+            out.innerHTML = `<div class="ai-answer">${esc(answer)}</div>${cands.length ? `<div class="small muted mt-8">Baseado em ${fmtNum(cands.length)} canais encontrados localmente.</div>` : ''}`;
+          } catch (e) {
+            out.innerHTML = `<div class="notice">Não foi possível consultar a IA: ${esc(e.message || e)}</div>`;
+          }
+        };
+        root.querySelector('#aiAskBtn').onclick = () => ask(input.value);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ask(input.value); } });
+        root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => ask(b.dataset.q));
+      },
+    });
+  }
+
+  // ---------- Playlist: nome/descrição ----------
+  function openPlaylistAI() {
+    const pls = A().db.playlists || [];
+    if (!pls.length) { A().toast('Crie uma playlist primeiro na aba Playlists.', 'info', 3000); return; }
+    A().openModal({
+      title: 'Gerar nome/descrição de playlist com IA',
+      wide: true,
+      body: `<div class="stack" style="gap:10px">
+        <div class="field"><label>Playlist</label><select class="select" id="aiPlSel">${pls.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+        <button class="btn btn-primary" id="aiPlGen">✨ Gerar sugestão</button>
+        <div id="aiPlOut"></div>
+      </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+      onMount(root) {
+        root.querySelector('#aiPlGen').onclick = async () => {
+          const pl = pls.find((p) => p.id === root.querySelector('#aiPlSel').value);
+          if (!pl) return;
+          const chans = A().filterChannelsForPlaylist(pl);
+          const groups = [...new Set(chans.map((c) => c.group))].slice(0, 15).join(', ');
+          const out = root.querySelector('#aiPlOut');
+          out.innerHTML = `<div class="row"><div class="spinner" style="width:20px;height:20px"></div> Gerando...</div>`;
+          let name = pl.name, desc = '';
+          if (hasKey()) {
+            try {
+              const text = await callAI(`Crie um nome curto (máx 40 caracteres) e uma descrição (máx 180 caracteres) para uma playlist de IPTV com ${chans.length} canais. Grupos principais: ${groups}. Responda no formato: NOME: ...\nDESCRIÇÃO: ...`);
+              const mn = /NOME:\s*(.+)/i.exec(text); const md = /DESCRI[ÇC][ÃA]O:\s*([\s\S]+)/i.exec(text);
+              if (mn) name = mn[1].trim().slice(0, 60);
+              if (md) desc = md[1].trim().slice(0, 220);
+            } catch (e) { out.innerHTML = `<div class="notice">Falha na IA: ${esc(e.message || e)}</div>`; return; }
+          } else {
+            name = `${pl.name} — ${chans.length} canais`;
+            desc = `Playlist com ${chans.length} canais em ${new Set(chans.map((c) => c.group)).size} grupos (${groups || 'sem grupos'}). Gerada localmente (sem IA).`;
+          }
+          out.innerHTML = `<div class="field"><label>Nome sugerido</label><input class="input" id="aiPlName" value="${esc(name)}"></div>
+            <div class="field mt-8"><label>Descrição sugerida</label><textarea class="textarea" id="aiPlDesc">${esc(desc)}</textarea></div>
+            <div class="row mt-8"><button class="btn btn-primary btn-sm" id="aiPlApply">Aplicar nome à playlist</button></div>`;
+          root.querySelector('#aiPlApply').onclick = () => {
+            pl.name = root.querySelector('#aiPlName').value.trim() || pl.name;
+            pl.description = root.querySelector('#aiPlDesc').value.trim();
+            A().save(); A().toast('Playlist atualizada', 'ok'); A().navigate('playlists');
+          };
+        };
+      },
+    });
+  }
+
+  // ---------- Card de configurações ----------
+  function cardHtml() {
+    const c = getCfg();
+    return `<div class="card" id="aiCard">
+      <h3 class="card-title">✨ Assistente IA <span class="ai-badge">opcional</span></h3>
+      <div class="small muted mb-12">A IA é opcional e usa <strong>sua própria chave</strong>, salva apenas neste navegador (localStorage). Nada é enviado sem você acionar. Sem chave, as funções usam regras locais.</div>
+      <div class="form-grid">
+        <div class="field"><label>Provedor</label><select class="select" id="aiProvider"><option value="openai" ${c.provider === 'openai' ? 'selected' : ''}>OpenAI compatível</option><option value="gemini" ${c.provider === 'gemini' ? 'selected' : ''}>Google Gemini</option></select></div>
+        <div class="field"><label>Modelo</label><input class="input" id="aiModel" value="${esc(c.model || '')}" placeholder="${c.provider === 'gemini' ? 'gemini-1.5-flash' : 'gpt-4o-mini'}"></div>
+        <div class="field full"><label>Chave de API</label><input class="input" type="password" id="aiKey" value="${esc(c.apiKey || '')}" placeholder="Cole sua chave de API aqui (fica só neste navegador)" autocomplete="off"></div>
+        <div class="field full" id="aiBaseRow" style="${c.provider === 'gemini' ? 'display:none' : ''}"><label>URL base (OpenAI compatível)</label><input class="input" id="aiBase" value="${esc(c.baseUrl || DEFAULTS.baseUrl)}" placeholder="https://api.openai.com/v1"></div>
+      </div>
+      <div class="row mt-12">
+        <button class="btn btn-primary" id="aiSave">Salvar configuração</button>
+        <button class="btn" id="aiOrgBtn">✨ Organizar minha lista com IA</button>
+        <button class="btn" id="aiAskOpen">💬 Perguntar à IA</button>
+        <button class="btn" id="aiPlBtn">📝 Nome/descrição de playlist</button>
+        <button class="btn btn-ghost" id="aiClear">Remover chave</button>
+      </div>
+      <div class="small muted mt-12">Como obter a chave: <strong>OpenAI</strong> → platform.openai.com → API keys; <strong>Gemini</strong> → aistudio.google.com → Get API key. Você também pode apontar a URL base para qualquer servidor compatível com OpenAI (ex.: Ollama/LM Studio local).</div>
+      <div class="row mt-8"><span class="badge ${hasKey() ? 'badge-green' : 'badge-gray'}" id="aiStatus">${hasKey() ? 'Chave configurada (' + esc(c.provider) + ')' : 'Sem chave — modo local (heurística)'}</span></div>
+    </div>`;
+  }
+  function bindCard(root) {
+    const g = (id) => { const el = $('#' + id, root); return el ? el.value : ''; };
+    const prov = $('#aiProvider', root);
+    if (prov) prov.onchange = () => { const row = $('#aiBaseRow', root); if (row) row.style.display = prov.value === 'gemini' ? 'none' : ''; };
+    const save = $('#aiSave', root);
+    if (save) save.onclick = () => {
+      const cfg = { provider: g('aiProvider'), apiKey: g('aiKey').trim(), model: g('aiModel').trim(), baseUrl: g('aiBase').trim() || DEFAULTS.baseUrl };
+      setCfg(cfg);
+      A().toast(cfg.apiKey ? 'Configuração de IA salva' : 'Salvo (sem chave — modo local)', 'ok');
+      const st = $('#aiStatus', root); if (st) { st.className = 'badge ' + (cfg.apiKey ? 'badge-green' : 'badge-gray'); st.textContent = cfg.apiKey ? 'Chave configurada (' + cfg.provider + ')' : 'Sem chave — modo local (heurística)'; }
+    };
+    const clr = $('#aiClear', root);
+    if (clr) clr.onclick = () => { setCfg({ provider: 'openai', apiKey: '', model: '', baseUrl: DEFAULTS.baseUrl }); const k = $('#aiKey', root); if (k) k.value = ''; A().toast('Chave removida', 'ok'); const st = $('#aiStatus', root); if (st) { st.className = 'badge badge-gray'; st.textContent = 'Sem chave — modo local (heurística)'; } };
+    const ob = $('#aiOrgBtn', root); if (ob) ob.onclick = openOrganizeModal;
+    const ab = $('#aiAskOpen', root); if (ab) ab.onclick = openAskModal;
+    const pb = $('#aiPlBtn', root); if (pb) pb.onclick = openPlaylistAI;
+  }
+  function appendToConfig(view) {
+    const stack = view.querySelector('.stack');
+    if (!stack || $('#aiCard', view)) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = cardHtml();
+    const card = tmp.firstElementChild;
+    const cloud = $('#cloudCard', view);
+    if (cloud) cloud.parentNode.insertBefore(card, cloud.nextSibling); else stack.appendChild(card);
+    bindCard(view);
+  }
+
+  window.IPTVAI = { getCfg, setCfg, hasKey, callAI, openOrganizeModal, openAskModal, openPlaylistAI, appendToConfig, heuristicOrganize, heuristicGroup, cleanChannelName, _parseJsonArray: parseJsonArray, _localCandidates: localCandidates };
 })();
 
 </script>
