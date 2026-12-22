@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lenny TV">
+  <defs>
+    <linearGradient id="lennyGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFA48F"/>
+      <stop offset=".42" stop-color="#FF6F61"/>
+      <stop offset="1" stop-color="#B388FF"/>
+    </linearGradient>
+    <linearGradient id="lennyScreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e1a33" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#1a0e1c" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#lennyGrad)"/>
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+  <rect x="12" y="14" width="40" height="29" rx="7" fill="url(#lennyScreen)" stroke="#fff" stroke-opacity=".9" stroke-width="2.4"/>
+  <path d="M28.5 22.2v12.6c0 .9 1 1.5 1.8 1L41 29.5c.8-.5.8-1.6 0-2.1l-10.7-6.2c-.8-.5-1.8.1-1.8 1z" fill="#FFA48F"/>
+  <path d="M24 49h16" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-opacity=".95"/>
+  <path d="M32 43v6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-opacity=".95"/>
+  <circle cx="47.5" cy="17.5" r="4.2" fill="#fff" fill-opacity=".95"/>
+  <path d="M45.7 17.5l3 1.7-3 1.7z" fill="#FF6F61"/>
+</svg>

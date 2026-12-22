@@ -1,6 +1,6 @@
-# 📺 IPTV Painel
+# 📺 Lenny TV
 
-Painel completo em **Node.js puro** (sem dependências externas) para gerenciar listas IPTV, gerar links **M3U** e **Xtream Codes**, checar a saúde dos canais, distribuir uma página pública com player web e instalar como **PWA**. Frontend SPA em HTML/CSS/JS puro, em português do Brasil, com tema escuro azul/roxo.
+Painel completo em **Node.js puro** (sem dependências externas) para gerenciar listas IPTV, gerar links **M3U** e **Xtream Codes**, checar a saúde dos canais, distribuir uma página pública com player web e instalar como **PWA**. Frontend SPA em HTML/CSS/JS puro, em português do Brasil, com tema escuro premium **rosa-salmão e lilás**.
 
 > **Aviso legal:** este projeto é apenas uma ferramenta de gerenciamento de listas. Ele **não hospeda, fornece ou distribui conteúdo audiovisual**. O catálogo pré-carregado usa exclusivamente fontes públicas e legais do projeto [iptv-org](https://iptv-org.github.io). As listas que você importar (incluindo a lista de exemplo com links expirados de 2018) são de sua inteira responsabilidade — certifique-se de ter autorização para acessar o conteúdo. Canais adultos nunca são incluídos no catálogo público; eles só aparecem em playlists se você importar uma lista que os contenha **e** habilitar explicitamente a opção "incluir adulto".
 
@@ -167,6 +167,21 @@ Para gerar novamente o HTML após editar `public-standalone/src/*`: `node script
 
 ---
 
+## 🎬 Séries estilo Netflix (série → temporada → episódios)
+
+A aba **Séries** (e a fileira de capas na Home) agrupa automaticamente episódios soltos da sua lista:
+
+- **Padrões reconhecidos** (português/inglês): `Serie X S01E02`, `S1E2`, `1x02`, `Serie X - 1x02`, `Temporada 1 Episódio 2`, `Temp. 1 Ep. 2`, `T1 E2`, `Season 2 Episode 3`, `Ep 2`, `EP02`, `Cap 2`, `Capítulo 2`, `Serie X (2020) S01E02`, `Temporada 1 Completa` (entrada de temporada completa, sem episódio). Também usa `Temporada N` do `group-title` quando o nome não traz a temporada.
+- **Agrupamento:** `serieNome` normalizado (sem acentos/maiúsculas) → temporadas ordenadas → episódios em ordem numérica. Canais ao vivo e filmes ficam como estão; só entram como série canais de tipo `series` ou com padrão de episódio/grupo de séries. Índice calculado uma vez e cacheado por versão do banco (≈100 ms para 75 mil canais, com cache instantâneo).
+- **Interface:** grade de capas (logo da série ou capa gerada em gradiente salmão→lilás com a inicial), detalhe com banner, seletor de temporadas, lista de episódios (número, título, botão Assistir). Ao tocar um episódio, o Player abre com a lista lateral daquela série em ordem — **próximo/anterior e zapping percorrem os episódios**.
+- **Busca:** a busca global e a busca da aba Séries encontram a série (capa) e episódios específicos (ex.: `S02E02`).
+
+## 🎨 Marca, tema e ícone — Lenny TV
+
+- Nome do app: **Lenny TV** (título da aba, sidebar, onboarding, manifest/PWA, janela estendida, README). Chaves de armazenamento (IndexedDB/Firestore/IDs) foram mantidas para não quebrar dados existentes.
+- Tema escuro ameixa com **rosa-salmão** (`#FF8A7A`, `#FF6F61`, `#FFA48F`) e **lilás** (`#B388FF`, `#C9A7FF`, `#9B7EDE`), definidos em variáveis CSS (`--salmon*`, `--lilac*`, `--primary`, `--primary-2`, `--cyan`) e aplicados em painel, Home, Player, modais, toasts e foco. Contraste: texto/fundo 15,3:1, texto suave/fundo 8,8:1.
+- Ícone novo: TV com play em gradiente salmão→lilás (`public-standalone/src/icons/icon.svg`), com PNGs 192/512/maskable/apple-touch, favicon SVG inline (data URI), apple-touch-icon e manifest inline no HTML único (e `public/manifest.webmanifest` + `public/icons/` no painel Node).
+
 ## 🏠 Fluxo premium: Home, perfis, Modo TV e mini-player
 
 - **Home (tela inicial):** hero com canal em destaque / *Continuar assistindo*, atalhos rápidos (Player, Favoritos, Histórico, Modo TV, Nuvem/IA) e **fileiras horizontais estilo streaming** (Continuar assistindo, Favoritos, Canais ao vivo, Filmes, Séries, Notícias, Esportes, Infantil, Documentários, Música, Religioso, Variedades) com capas/logos, contadores, "Ver mais" e "Ver todos". Inclui a visão geral (cards + gráfico por grupo) no rodapé.
@@ -207,7 +222,7 @@ Todas as listas importadas pelo administrador podem ficar salvas no servidor, **
 
 ## 🤖 Deploy automático (CI/CD)
 
-Todo push em `main` dispara o workflow **`.github/workflows/deploy.yml`** (também executável manualmente em Actions → *Deploy IPTV Painel* → Run workflow), que:
+Todo push em `main` dispara o workflow **`.github/workflows/deploy.yml`** (também executável manualmente em Actions → *Deploy Lenny TV* → Run workflow), que:
 
 1. valida os scripts (`node --check`), roda `node scripts/build-standalone.js` (gera `public-standalone/iptv-painel.html` e `index.html`) e valida o HTML (`scripts/check-standalone.js`: sintaxe dos scripts, tags balanceadas, ausência de segredos);
 2. publica no **GitHub Pages** (`actions/configure-pages`, `upload-pages-artifact`, `deploy-pages`) → https://convites-lenny.github.io/iptv-painel/ ;
@@ -300,7 +315,7 @@ sudo chown -R iptv:iptv /opt/iptv-panel
 # 3) Serviço systemd
 sudo tee /etc/systemd/system/iptv-panel.service > /dev/null <<'EOF'
 [Unit]
-Description=IPTV Painel
+Description=Lenny TV
 After=network.target
 
 [Service]

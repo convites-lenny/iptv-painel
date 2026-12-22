@@ -1,4 +1,4 @@
-name: Deploy IPTV Painel (Pages + Firebase)
+name: Deploy Lenny TV (Pages + Firebase)
 
 on:
   push:

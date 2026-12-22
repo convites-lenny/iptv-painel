@@ -1,4 +1,4 @@
-/* IPTV Painel — versão standalone (arquivo único, funciona via file://) */
+/* Lenny TV — versão standalone (arquivo único, funciona via file://) */
 (function () {
   'use strict';
 
@@ -597,6 +597,7 @@
     home: { title: 'Início', sub: 'Seu catálogo, favoritos e continuar assistindo', render: renderHomeView },
     dashboard: { title: 'Dashboard', sub: 'Visão geral do seu painel', render: renderDashboard },
     player: { title: 'Player', sub: 'Assista sua lista M3U como no VLC — com TV, tela cheia e PiP', render: renderPlayerView },
+    series: { title: 'Séries', sub: 'Sua lista de séries organizada por temporada e episódio', render: renderSeriesView },
     canais: { title: 'Canais', sub: 'Gerencie todos os canais importados', render: renderChannels },
     fontes: { title: 'Fontes', sub: 'Listas M3U, Xtream, TXT, JSON, XSPF, PLS e W3U', render: renderSources },
     playlists: { title: 'Playlists', sub: 'Gere arquivos M3U/TXT prontos para os apps de IPTV', render: renderPlaylists },
@@ -607,6 +608,10 @@
   function renderHomeView(view) {
     if (window.IPTVHome) { window.IPTVHome.render(view); return; }
     renderDashboard(view);
+  }
+  function renderSeriesView(view) {
+    if (window.IPTVSeries) { window.IPTVSeries.render(view); return; }
+    view.innerHTML = `<div class="card"><div class="notice">Módulo de séries não carregado.</div></div>`;
   }
   function renderServerView(view) {
     if (window.IPTVServer) { window.IPTVServer.renderServerView(view); return; }
@@ -644,6 +649,8 @@
     $('#navChannels').textContent = fmtNum(s.total);
     $('#navSources').textContent = fmtNum(s.sources);
     $('#navPlaylists').textContent = fmtNum(s.playlists);
+    if (window.IPTVSeries && window.IPTVSeries.navCount) { try { window.IPTVSeries.navCount(); } catch (_) {} }
+    try { document.dispatchEvent(new CustomEvent('iptv:data')); } catch (_) {}
   }
 
   // ---------- DASHBOARD ----------
@@ -666,22 +673,22 @@
         </div>
 
         <div class="grid grid-4">
-          <div class="card stat" style="--glow:rgba(124,108,255,.18);--icon-bg:rgba(124,108,255,.18);--icon-color:#b6adff">
+          <div class="card stat" style="--glow:rgba(255,111,97,.18);--icon-bg:rgba(255,111,97,.18);--icon-color:#e6d2ff">
             <div class="stat-head"><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg></span> Total de canais</div>
             <div class="stat-value">${fmtNum(s.total)}</div>
             <div class="stat-foot">${fmtNum(s.sources)} fontes · ${fmtNum(s.enabledSources)} ativas · ${fmtNum(s.playlists)} playlists</div>
           </div>
-          <div class="card stat" style="--glow:rgba(37,208,122,.16);--icon-bg:rgba(37,208,122,.16);--icon-color:#5ee6a0">
+          <div class="card stat" style="--glow:rgba(37,208,122,.16);--icon-bg:rgba(37,208,122,.16);--icon-color:#6ee7b7">
             <div class="stat-head"><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg></span> Canais online</div>
-            <div class="stat-value" style="color:#5ee6a0">${fmtNum(s.online)}</div>
+            <div class="stat-value" style="color:#6ee7b7">${fmtNum(s.online)}</div>
             <div class="stat-foot">Última checagem: ${timeAgo(s.lastHealthCheck)}</div>
           </div>
-          <div class="card stat" style="--glow:rgba(255,93,115,.14);--icon-bg:rgba(255,93,115,.15);--icon-color:#ff8b9c">
+          <div class="card stat" style="--glow:rgba(255,93,115,.14);--icon-bg:rgba(255,93,115,.15);--icon-color:#ff8fa3">
             <div class="stat-head"><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></span> Canais offline</div>
-            <div class="stat-value" style="color:#ff8b9c">${fmtNum(s.offline)}</div>
+            <div class="stat-value" style="color:#ff8fa3">${fmtNum(s.offline)}</div>
             <div class="stat-foot">${fmtNum(s.unknown)} desconhecidos · ${fmtNum(s.blocked)} bloqueados</div>
           </div>
-          <div class="card stat" style="--glow:rgba(45,212,255,.14);--icon-bg:rgba(45,212,255,.14);--icon-color:#7ae3ff">
+          <div class="card stat" style="--glow:rgba(201,167,255,.14);--icon-bg:rgba(201,167,255,.14);--icon-color:#ddc8ff">
             <div class="stat-head"><span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="3"/></svg></span> Playlists</div>
             <div class="stat-value">${fmtNum(s.playlists)}</div>
             <div class="stat-foot">${fmtNum(s.favorite)} canais favoritos</div>
@@ -1993,8 +2000,8 @@
     view.innerHTML = `
       <div class="stack">
         <div class="grid grid-4">
-          <div class="card stat" style="--glow:rgba(37,208,122,.15)"><div class="stat-head">Online</div><div class="stat-value" style="color:#5ee6a0">${fmtNum(s.online)}</div></div>
-          <div class="card stat" style="--glow:rgba(255,93,115,.14)"><div class="stat-head">Offline</div><div class="stat-value" style="color:#ff8b9c">${fmtNum(s.offline)}</div></div>
+          <div class="card stat" style="--glow:rgba(37,208,122,.15)"><div class="stat-head">Online</div><div class="stat-value" style="color:#6ee7b7">${fmtNum(s.online)}</div></div>
+          <div class="card stat" style="--glow:rgba(255,93,115,.14)"><div class="stat-head">Offline</div><div class="stat-value" style="color:#ff8fa3">${fmtNum(s.offline)}</div></div>
           <div class="card stat"><div class="stat-head">Desconhecidos</div><div class="stat-value">${fmtNum(s.unknown)}</div></div>
           <div class="card stat"><div class="stat-head">Última checagem</div><div class="stat-value" style="font-size:18px;margin-top:16px">${timeAgo(s.lastHealthCheck)}</div></div>
         </div>
@@ -2115,7 +2122,7 @@
           </div>
         </div>
 
-        <div class="foot-legal">IPTV Painel — ferramenta de gestão de listas. Não hospeda conteúdo; catálogo inicial: iptv-org; conteúdo importado: responsabilidade do usuário.</div>
+        <div class="foot-legal">Lenny TV — ferramenta de gestão de listas. Não hospeda conteúdo; catálogo inicial: iptv-org; conteúdo importado: responsabilidade do usuário.</div>
       </div>`;
 
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }

@@ -113,6 +113,10 @@
       const pl = db.playlists.find((x) => x.id === v.id);
       if (pl) val = { label: 'Playlist: ' + pl.name, channels: A1.filterChannelsForPlaylist(pl) };
     }
+    if (!val && v && v.type === 'series' && v.id && window.IPTVSeries) {
+      const s = window.IPTVSeries.byKey(v.id);
+      if (s) val = { label: 'Série: ' + s.name, channels: window.IPTVSeries.channelsOf(v.id), series: true };
+    }
     if (!val) val = { label: 'Todos os canais', channels: db.channels.slice() };
     S.viewCache = { key, val };
     return val;
@@ -185,7 +189,7 @@
       ? `<img class="pv-item-logo" src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="pv-item-logo-fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`
       : `<div class="pv-item-logo-fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`;
     return `${logo}
-      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc(KIND_LABEL[ch.type] || ch.type)}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
+      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
       <span class="pv-item-fav ${ch.favorite ? 'on' : ''}" data-fav="${esc(ch.id)}" role="button" tabindex="0" title="${ch.favorite ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="Favoritar">${I.star}</span>`;
   }
   function renderSide(keepScroll) {
@@ -517,10 +521,12 @@
     if (S.statsOpen) updateStatsPanel();
   }
   function orderedList() {
-    // navegação anterior/próximo percorre a visualização atual (ignora busca/favoritos), em ordem alfabética
+    // navegação anterior/próximo percorre a visualização atual (ignora busca/favoritos)
     const p = playerSettings();
     const A1 = A();
-    return getViewChannels().channels
+    const vc = getViewChannels();
+    if (vc.series) return vc.channels.filter((c) => profileAllows(c, p));
+    return vc.channels
       .filter((c) => !(c.type === 'adult' && !p.showAdult) && profileAllows(c, p))
       .sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
   }
@@ -975,7 +981,9 @@
     if (S.pendingChannel) {
       const ch = getChannel(S.pendingChannel); S.pendingChannel = null;
       if (ch) {
-        if (!getViewChannels().channels.some((c) => c.id === ch.id)) {
+        const sinfo = window.IPTVSeries && window.IPTVSeries.infoFor ? window.IPTVSeries.infoFor(ch.id) : null;
+        if (sinfo) setView({ type: 'series', id: sinfo.key });
+        else if (!getViewChannels().channels.some((c) => c.id === ch.id)) {
           if (ch.sourceId && A1.db.sources.some((s) => s.id === ch.sourceId)) setView({ type: 'source', id: ch.sourceId });
           else setView(null);
         }
@@ -1300,7 +1308,7 @@
       const isHls = A().isHlsUrl(url);
       const doc = w.document;
       doc.open();
-      doc.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(ch.name) + ' — IPTV Painel (janela estendida)</title><style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}video{width:100vw;height:100vh;object-fit:contain;background:#000}#t{position:fixed;top:10px;left:12px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:none}</style></head><body><div id="t">' + esc(ch.name) + ' · Janela estendida — pressione F para tela cheia</div><video id="v" autoplay playsinline controls></video>' +
+      doc.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(ch.name) + ' — Lenny TV (janela estendida)</title><style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}video{width:100vw;height:100vh;object-fit:contain;background:#000}#t{position:fixed;top:10px;left:12px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:none}</style></head><body><div id="t">' + esc(ch.name) + ' · Janela estendida — pressione F para tela cheia</div><video id="v" autoplay playsinline controls></video>' +
         '<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"><\/script>' +
         '<script>(function(){var v=document.getElementById("v"),u=' + JSON.stringify(url) + ',hls=' + (isHls ? 'true' : 'false') + ';' +
         'function go(){if(hls&&window.Hls&&Hls.isSupported()){var h=new Hls();h.loadSource(u);h.attachMedia(v);h.on(Hls.Events.MANIFEST_PARSED,function(){v.play().catch(function(){})});}else{v.src=u;v.play().catch(function(){})}}' +
@@ -1419,14 +1427,25 @@
   function openChannel(id) {
     const ch = getChannel(id);
     if (!ch) return;
+    const sinfo = window.IPTVSeries && window.IPTVSeries.infoFor ? window.IPTVSeries.infoFor(ch.id) : null;
     if (A().state.route === 'player' && S.mounted) {
-      if (ch.sourceId && A().db.sources.some((s) => s.id === ch.sourceId)) setView({ type: 'source', id: ch.sourceId });
+      if (sinfo) setView({ type: 'series', id: sinfo.key });
+      else if (ch.sourceId && A().db.sources.some((s) => s.id === ch.sourceId)) setView({ type: 'source', id: ch.sourceId });
       else setView(null);
       loadChannel(ch, { autoplay: true });
     } else {
       S.pendingChannel = id;
       A().navigate('player');
     }
+  }
+  function openSeries(key) {
+    S.pendingView = { type: 'series', id: key };
+    S.pendingChannel = null;
+    S.pendingAutoPlay = true;
+    if (A().state.route === 'player' && S.mounted) {
+      setView(S.pendingView); S.pendingView = null; S.pendingAutoPlay = false;
+      const list = orderedList(); if (list.length) loadChannel(list[0], { autoplay: true });
+    } else A().navigate('player');
   }
   function openSource(id) {
     S.pendingView = { type: 'source', id };
@@ -1447,5 +1466,5 @@
     } else A().navigate('player');
   }
 
-  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S };
+  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, openSeries, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S };
 })();

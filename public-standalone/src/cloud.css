@@ -3,8 +3,8 @@
 .cloud-banner.hidden { display: none; }
 .cloud-banner-inner {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 4px;
-  background: linear-gradient(90deg, rgba(45, 212, 255, .12), rgba(124, 108, 255, .12));
-  border: 1px solid rgba(45, 212, 255, .3); border-radius: 12px;
+  background: linear-gradient(90deg, rgba(201, 167, 255, .12), rgba(255, 111, 97, .12));
+  border: 1px solid rgba(201, 167, 255, .3); border-radius: 12px;
 }
 .cloud-banner .cloud-ico { font-size: 20px; line-height: 1; }
 .cloud-txt { display: flex; flex-direction: column; min-width: 0; }

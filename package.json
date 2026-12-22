@@ -2,7 +2,7 @@
   "name": "iptv-painel",
   "version": "2.0.0",
   "private": true,
-  "description": "IPTV Painel — painel + player HTML único com deploy automático (GitHub Pages + Firebase Hosting)",
+  "description": "Lenny TV — painel + player HTML único com deploy automático (GitHub Pages + Firebase Hosting)",
   "scripts": {
     "build": "node scripts/build-standalone.js && node scripts/check-standalone.js index.html",
     "check": "node scripts/check-standalone.js index.html",

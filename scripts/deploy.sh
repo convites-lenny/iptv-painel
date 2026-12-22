@@ -23,7 +23,7 @@ if [ -d .git ]; then
   BRANCH="$(git rev-parse --abbrev-ref HEAD)"
   echo "▶ Enviando para origin/$BRANCH (dispara o deploy automático)..."
   git push origin "$BRANCH"
-  echo "✔ Push concluído. Acompanhe o workflow em: Actions → Deploy IPTV Painel (Pages + Firebase)"
+  echo "✔ Push concluído. Acompanhe o workflow em: Actions → Deploy Lenny TV (Pages + Firebase)"
 else
   echo "Aviso: pasta sem .git — rode dentro do clone do repositório para commitar/push."
 fi

@@ -94,6 +94,22 @@
       ${pct > 0 ? `<div class="hc-progress"><i style="width:${Math.min(100, Math.round(pct))}%"></i></div>` : ''}
     </button>`;
   }
+  function seriesRowHtml(list) {
+    if (!list.length) return '';
+    const max = homeState.rowLimit;
+    const cards = list.slice(0, max).map((s) => {
+      const initial = esc((s.name || '?').trim().charAt(0).toUpperCase());
+      const art = s.logo ? `<img src="${esc(s.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${initial}</span>` : `<span class="fb">${initial}</span>`;
+      return `<button class="home-card" data-serie-open="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
+        <div class="hc-art">${art}<span class="hc-kind">SÉRIE</span></div>
+        <div class="hc-body"><div class="hc-name">${esc(s.name)}</div><div class="hc-sub">${s.seasonNumbers.length} temporada${s.seasonNumbers.length > 1 ? 's' : ''} · ${s.episodeCount} episódios</div></div>
+      </button>`;
+    }).join('');
+    return `<section class="home-row" data-row="series">
+      <div class="home-row-head"><h3>Séries</h3><span class="count">${fmtNum(list.length)}</span><span class="spacer"></span>${list.length > max ? `<button class="home-more" data-more="series">Ver mais (${fmtNum(list.length - max)})</button>` : ''}<button class="home-more" data-go="series">Ver todas</button></div>
+      <div class="home-row-scroll">${cards}</div>
+    </section>`;
+  }
   function rowHtml(title, items, opts = {}) {
     if (!items.length && !opts.always) return '';
     const max = opts.limit || homeState.rowLimit;
@@ -124,6 +140,16 @@
     const sAny = A1.stats();
     const maxGroup = Math.max(1, ...sAny.topGroups.slice(0, 10).map((g) => g.count));
     const onboardDone = !!db.settings.onboardingDone;
+    let serieList = [];
+    try {
+      if (window.IPTVSeries) {
+        const allS = window.IPTVSeries.buildIndex().list;
+        serieList = allS.filter((sr) => {
+          for (const arr of sr.seasons.values()) for (const e of arr) if (allows(e.ch)) return true;
+          return false;
+        });
+      }
+    } catch (_) {}
 
     const catRows = CATEGORY_ROWS.map((cat) => {
       const items = allowed.filter((c) => {
@@ -132,7 +158,7 @@
         return cat.re.test((c.group || '') + ' ' + (c.name || ''));
       }).slice(0, 60);
       if (cat.key === 'filmes' && items.length < 4 && movies.length) return rowHtml(cat.title, movies, { key: cat.key, viewAll: { type: 'movie', title: cat.title } });
-      if (cat.key === 'series' && items.length < 4 && series.length) return rowHtml(cat.title, series, { key: cat.key, viewAll: { type: 'series', title: cat.title } });
+      if (cat.key === 'series') return '';
       if (profile.kids && cat.key !== 'infantil') return '';
       return rowHtml(cat.title, items, { key: cat.key });
     }).join('');
@@ -142,7 +168,7 @@
         ${(!onboardDone || homeState.obStep === 1) ? `<div class="home-onboard" id="homeOnboard">
           <span class="ob-ico">${homeState.obStep === 0 ? '📺' : '🚀'}</span>
           <div style="flex:1;min-width:220px">
-            <h3>${homeState.obStep === 0 ? 'Bem-vindo ao seu IPTV Painel' : 'Tudo pronto para assistir'}</h3>
+            <h3>${homeState.obStep === 0 ? 'Bem-vindo ao Lenny TV' : 'Tudo pronto para assistir'}</h3>
             <div class="small muted">${homeState.obStep === 0 ? 'Envie sua lista M3U/M3U8 ou use o catálogo público já incluído. Tudo fica salvo no seu navegador.' : 'Use a busca no topo, os perfis (Adulto, Infantil, Convidado), o Modo TV e o Player com tela estendida, Cast e PiP.'}</div>
             <div class="ob-steps"><span class="ob-dot on"></span><span class="ob-dot ${homeState.obStep === 1 ? 'on' : ''}"></span></div>
           </div>
@@ -163,7 +189,7 @@
                 <button class="btn btn-glass btn-hero" id="heroPlayer">${A1.ICON.tv} Abrir no Player</button>
                 <button class="btn btn-glass btn-hero" id="heroFav">${A1.ICON.star} ${hero.favorite ? 'Favorito' : 'Favoritar'}</button>
               </div>
-            </div>` : `<div class="home-hero-text"><span class="home-kicker">IPTV Painel</span><h2>Nenhum canal ainda</h2><div class="hero-meta">Envie uma lista M3U/M3U8 para começar.</div><div class="hero-actions"><button class="btn btn-primary btn-hero" id="heroGoPlayer">${A1.ICON.upload} Abrir Player</button></div></div>`}
+            </div>` : `<div class="home-hero-text"><span class="home-kicker">Lenny TV</span><h2>Nenhum canal ainda</h2><div class="hero-meta">Envie uma lista M3U/M3U8 para começar.</div><div class="hero-actions"><button class="btn btn-primary btn-hero" id="heroGoPlayer">${A1.ICON.upload} Abrir Player</button></div></div>`}
           </div>
         </div>
 
@@ -180,7 +206,7 @@
           ${rowHtml('Favoritos', favs, { key: 'favs', viewAll: { title: 'Favoritos' } })}
           ${profile.kids ? '' : rowHtml('Canais ao vivo', live, { key: 'live', viewAll: { type: 'live', title: 'Canais ao vivo' } })}
           ${profile.kids ? '' : rowHtml('Filmes', movies, { key: 'movies', viewAll: { type: 'movie', title: 'Filmes' } })}
-          ${profile.kids ? '' : rowHtml('Séries', series, { key: 'series', viewAll: { type: 'series', title: 'Séries' } })}
+          ${profile.kids ? '' : seriesRowHtml(serieList)}
           ${catRows}
           ${!allowed.length ? `<div class="card empty"><h4>Nenhum canal disponível</h4><div class="small">Vá em <strong>Player → Abrir M3U</strong> ou <strong>Fontes</strong> para importar sua lista.</div></div>` : ''}
         </div>
@@ -188,10 +214,10 @@
         <div class="home-stats" id="homeStats">
           <h3 class="home-section-title">📊 Visão geral do painel</h3>
           <div class="grid grid-4">
-            <div class="card stat" style="--glow:rgba(124,108,255,.18);--icon-bg:rgba(124,108,255,.18);--icon-color:#b6adff"><div class="stat-head">Total de canais</div><div class="stat-value">${fmtNum(s.total)}</div><div class="stat-foot">${fmtNum(s.sources)} fontes · ${fmtNum(s.enabledSources)} ativas · ${fmtNum(s.playlists)} playlists</div></div>
-            <div class="card stat" style="--glow:rgba(37,208,122,.16);--icon-bg:rgba(37,208,122,.16);--icon-color:#5ee6a0"><div class="stat-head">Canais online</div><div class="stat-value" style="color:#5ee6a0">${fmtNum(s.online)}</div><div class="stat-foot">Última checagem: ${A1.timeAgo(s.lastHealthCheck)}</div></div>
-            <div class="card stat" style="--glow:rgba(255,93,115,.14);--icon-bg:rgba(255,93,115,.15);--icon-color:#ff8b9c"><div class="stat-head">Canais offline</div><div class="stat-value" style="color:#ff8b9c">${fmtNum(s.offline)}</div><div class="stat-foot">${fmtNum(s.unknown)} desconhecidos · ${fmtNum(s.blocked)} bloqueados</div></div>
-            <div class="card stat" style="--glow:rgba(45,212,255,.14);--icon-bg:rgba(45,212,255,.14);--icon-color:#7ae3ff"><div class="stat-head">Playlists</div><div class="stat-value">${fmtNum(s.playlists)}</div><div class="stat-foot">${fmtNum(s.favorite)} favoritos</div></div>
+            <div class="card stat" style="--glow:rgba(255,111,97,.18);--icon-bg:rgba(255,111,97,.18);--icon-color:#e6d2ff"><div class="stat-head">Total de canais</div><div class="stat-value">${fmtNum(s.total)}</div><div class="stat-foot">${fmtNum(s.sources)} fontes · ${fmtNum(s.enabledSources)} ativas · ${fmtNum(s.playlists)} playlists</div></div>
+            <div class="card stat" style="--glow:rgba(37,208,122,.16);--icon-bg:rgba(37,208,122,.16);--icon-color:#6ee7b7"><div class="stat-head">Canais online</div><div class="stat-value" style="color:#6ee7b7">${fmtNum(s.online)}</div><div class="stat-foot">Última checagem: ${A1.timeAgo(s.lastHealthCheck)}</div></div>
+            <div class="card stat" style="--glow:rgba(255,93,115,.14);--icon-bg:rgba(255,93,115,.15);--icon-color:#ff8fa3"><div class="stat-head">Canais offline</div><div class="stat-value" style="color:#ff8fa3">${fmtNum(s.offline)}</div><div class="stat-foot">${fmtNum(s.unknown)} desconhecidos · ${fmtNum(s.blocked)} bloqueados</div></div>
+            <div class="card stat" style="--glow:rgba(201,167,255,.14);--icon-bg:rgba(201,167,255,.14);--icon-color:#ddc8ff"><div class="stat-head">Playlists</div><div class="stat-value">${fmtNum(s.playlists)}</div><div class="stat-foot">${fmtNum(s.favorite)} favoritos</div></div>
           </div>
           <div class="grid grid-2">
             <div class="card"><h3 class="card-title">Canais por grupo <span class="spacer"></span><span class="small muted">top ${Math.min(10, s.topGroups.length)}</span></h3>
@@ -219,6 +245,7 @@
     const qt = $('#qTvMode', view); if (qt) qt.onclick = () => { toggleTvMode(); renderHome(view); };
     const sp = $('#homeSwitchProfile', view); if (sp) sp.onclick = () => openProfilesModal();
     view.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => { homeState.rowLimit += 18; renderHome(view); });
+    view.querySelectorAll('[data-serie-open]').forEach((b) => b.onclick = () => { if (window.IPTVSeries) window.IPTVSeries.open(b.dataset.serieOpen); });
     view.querySelectorAll('[data-viewall]').forEach((b) => b.onclick = () => {
       const [type, group, title] = b.dataset.viewall.split('|');
       Object.assign(A1.state.channels, { search: group || (title === 'Favoritos' ? '' : ''), group: '', type: type || '', favoritesOnly: title === 'Favoritos', status: '', page: 1 });
@@ -328,15 +355,32 @@
     const query = A1.normText(q.trim());
     if (!query) return [];
     const out = [];
+    const serieKeys = new Set();
+    // 1) séries (capa) que casam com o termo
+    if (window.IPTVSeries) {
+      try {
+        const idx = window.IPTVSeries.buildIndex();
+        for (const sr of idx.list) {
+          if (!A1.normText(sr.name).includes(query) && !A1.normText(sr.group).includes(query)) continue;
+          let ok = false;
+          for (const arr of sr.seasons.values()) for (const e of arr) if (allows(e.ch)) { ok = true; break; }
+          if (!ok) continue;
+          serieKeys.add(sr.key);
+          out.push({ kind: 'serie', serie: sr, score: A1.normText(sr.name).startsWith(query) ? 0 : 1 });
+        }
+      } catch (_) {}
+    }
     for (const c of A1.db.channels) {
       if (!allows(c)) continue;
       if (!A1.searchKey(c).includes(query)) continue;
       const nk = A1.nameKey(c);
       const score = nk.startsWith(query) ? 0 : nk.includes(query) ? 1 : 2;
-      out.push({ c, score });
+      out.push({ kind: 'ch', c, score });
     }
-    out.sort((a, b) => a.score - b.score || (a.c.name < b.c.name ? -1 : 1));
-    return out.slice(0, 24).map((x) => x.c);
+    out.sort((a, b) => a.score - b.score || ((a.c ? a.c.name : a.serie.name) < (b.c ? b.c.name : b.serie.name) ? -1 : 1));
+    const series = out.filter((x) => x.kind === 'serie').slice(0, 5);
+    const chans = out.filter((x) => x.kind === 'ch').slice(0, Math.max(0, 24 - series.length));
+    return series.concat(chans);
   }
   function renderGlobalResults(q) {
     const box = $('#globalResults'); if (!box) return;
@@ -347,14 +391,23 @@
     if (!gsResults.length) {
       box.innerHTML = `<div class="gs-empty">Nenhum canal encontrado para “${esc(qq)}”.</div>`;
     } else {
-      box.innerHTML = gsResults.map((c, i) => `<button class="gs-item" data-gs="${i}" tabindex="-1">${c.logo ? `<img class="gs-logo" src="${esc(c.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="gs-fb" style="display:none">${esc((c.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="gs-fb">${esc((c.name || '?').charAt(0).toUpperCase())}</span>`}<span class="gs-meta"><span class="gs-name">${esc(c.name)}</span><span class="gs-sub">${esc(c.group || '')} · ${esc(A().KIND_LABEL[c.type] || c.type)}</span></span></button>`).join('') +
+      box.innerHTML = gsResults.map((it, i) => {
+        if (it.kind === 'serie') {
+          const sr = it.serie;
+          return `<button class="gs-item" data-gs="${i}" tabindex="-1">${sr.logo ? `<img class="gs-logo" src="${esc(sr.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="gs-fb" style="display:none">${esc((sr.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="gs-fb">${esc((sr.name || '?').charAt(0).toUpperCase())}</span>`}<span class="gs-meta"><span class="gs-name">${esc(sr.name)}</span><span class="gs-sub">Série · ${sr.seasonNumbers.length} temporada${sr.seasonNumbers.length > 1 ? 's' : ''} · ${sr.episodeCount} episódios</span></span><span class="badge badge-purple">Série</span></button>`;
+        }
+        const c = it.c;
+        return `<button class="gs-item" data-gs="${i}" tabindex="-1">${c.logo ? `<img class="gs-logo" src="${esc(c.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="gs-fb" style="display:none">${esc((c.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="gs-fb">${esc((c.name || '?').charAt(0).toUpperCase())}</span>`}<span class="gs-meta"><span class="gs-name">${esc(c.name)}</span><span class="gs-sub">${esc(c.group || '')} · ${esc(A().KIND_LABEL[c.type] || c.type)}</span></span></button>`;
+      }).join('') +
         `<div class="gs-foot"><button class="btn btn-sm btn-ghost" id="gsSeeAll">Ver todos em Canais (${fmtNum(gsResults.length)}+)</button></div>`;
     }
     box.classList.remove('hidden');
     box.querySelectorAll('[data-gs]').forEach((b) => b.onclick = () => {
-      const ch = gsResults[Number(b.dataset.gs)];
+      const it = gsResults[Number(b.dataset.gs)];
       box.classList.add('hidden');
-      if (ch && window.IPTVPlayer) window.IPTVPlayer.openChannel(ch.id);
+      if (!it) return;
+      if (it.kind === 'serie') { if (window.IPTVSeries) window.IPTVSeries.open(it.serie.key); return; }
+      if (it.c && window.IPTVPlayer) window.IPTVPlayer.openChannel(it.c.id);
     });
     const seeAll = $('#gsSeeAll', box); if (seeAll) seeAll.onclick = () => {
       box.classList.add('hidden');
@@ -377,7 +430,11 @@
         const el = box.querySelector(`[data-gs="${gsIndex}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (gsIndex >= 0 && gsResults[gsIndex] && window.IPTVPlayer) { box.classList.add('hidden'); window.IPTVPlayer.openChannel(gsResults[gsIndex].id); }
+        if (gsIndex >= 0 && gsResults[gsIndex]) {
+          const it = gsResults[gsIndex]; box.classList.add('hidden');
+          if (it.kind === 'serie') { if (window.IPTVSeries) window.IPTVSeries.open(it.serie.key); }
+          else if (it.c && window.IPTVPlayer) window.IPTVPlayer.openChannel(it.c.id);
+        }
         else if (inp.value.trim()) {
           box.classList.add('hidden');
           Object.assign(A().state.channels, { search: inp.value.trim(), group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1 });
