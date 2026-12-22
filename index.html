@@ -897,6 +897,122 @@ body { min-height: 100dvh; overflow-x: hidden; }
 .pv-fs:fullscreen .pv-vol input[type=range] { width: 90px; }
 .pv-fs:fullscreen .pv-spacer { display: block; flex: 1; }
 
+/* ---------- Lenny TV — Modo TV (10 pés) ---------- */
+.tv-page { display: flex; flex-direction: column; gap: 18px; }
+.tv-hero { position: relative; border-radius: 22px; padding: 18px 22px; border: 1px solid rgba(255, 138, 122, .32); background: radial-gradient(700px 320px at 85% -20%, rgba(255, 138, 122, .28), transparent 65%), radial-gradient(600px 300px at 0% 120%, rgba(179, 136, 255, .22), transparent 60%), linear-gradient(120deg, rgba(36, 21, 40, .96), rgba(58, 30, 52, .9)); box-shadow: 0 22px 60px rgba(0, 0, 0, .4); }
+.tv-hero-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tv-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; letter-spacing: -.3px; white-space: nowrap; }
+.tv-dot { width: 11px; height: 11px; border-radius: 50%; background: linear-gradient(135deg, var(--salmon), var(--lilac)); box-shadow: 0 0 14px rgba(255, 111, 97, .8); }
+.tv-tvbadge { font-size: 10px; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; background: rgba(255, 138, 122, .2); border: 1px solid rgba(255, 138, 122, .45); color: #ffe1d8; }
+.tv-tabs { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; justify-content: center; }
+.tv-tab { display: inline-flex; align-items: center; gap: 9px; padding: 12px 22px; border-radius: 16px; border: 2px solid transparent; background: rgba(18, 10, 19, .55); color: var(--muted); font-weight: 750; font-size: 17px; cursor: pointer; transition: transform .14s ease, background .14s ease, border-color .14s ease, color .14s ease; }
+.tv-tab svg { width: 22px; height: 22px; }
+.tv-tab:hover { color: var(--text); border-color: rgba(255, 138, 122, .4); }
+.tv-tab.on { color: #fff; background: linear-gradient(135deg, var(--salmon-2), var(--salmon) 45%, var(--lilac)); border-color: rgba(255, 255, 255, .28); box-shadow: 0 10px 26px rgba(255, 111, 97, .35); transform: translateY(-1px); }
+.tv-tab:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.tv-tab-count { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(0, 0, 0, .28); }
+.tv-tab.on .tv-tab-count { background: rgba(255, 255, 255, .22); }
+.tv-profile { font-size: 14px; font-weight: 650; padding: 8px 13px; border-radius: 20px; background: rgba(18, 10, 19, .55); border: 1px solid var(--border-2); white-space: nowrap; }
+.tv-hint { margin-top: 12px; font-size: 12.5px; color: #e6cfd8; }
+.tv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.tv-card { border-radius: 18px; border: 2px solid var(--border); background: linear-gradient(180deg, rgba(46, 26, 51, .92), rgba(22, 12, 26, .96)); color: var(--text); text-align: left; padding: 0; overflow: hidden; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.tv-card:hover, .tv-card:focus-visible { transform: translateY(-4px) scale(1.02); border-color: var(--salmon); box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 0 4px rgba(255, 111, 97, .22); outline: none; }
+.tv-art { position: relative; height: 132px; display: grid; place-items: center; background: radial-gradient(220px 120px at 50% 0%, rgba(179, 136, 255, .32), transparent 70%), linear-gradient(135deg, #341c38, #1c1020); overflow: hidden; }
+.tv-logo { max-width: 72%; max-height: 76%; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .55)); }
+.tv-fb { width: 100%; height: 100%; display: grid; place-items: center; font-size: 46px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--salmon), var(--salmon-2) 45%, var(--lilac)); }
+.tv-live { position: absolute; top: 10px; left: 10px; background: rgba(255, 60, 80, .95); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: .5px; }
+.tv-kind { position: absolute; top: 10px; right: 10px; background: rgba(18, 10, 19, .82); border: 1px solid rgba(255, 255, 255, .14); color: #ffe1d8; font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px; }
+.tv-play { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; color: #fff; background: linear-gradient(135deg, var(--salmon-2), var(--lilac)); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s; }
+.tv-card:hover .tv-play, .tv-card:focus-visible .tv-play { opacity: 1; transform: scale(1); }
+.tv-body { padding: 11px 13px 14px; }
+.tv-name { font-weight: 750; font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 36px; }
+.tv-sub { font-size: 11.5px; color: var(--muted-2); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.tv-more-wrap { display: flex; justify-content: center; padding: 6px 0 10px; }
+.tv-more { padding: 13px 26px; font-size: 15px; border-radius: 14px; }
+
+/* Modo TV: amplia player e painel */
+body.tv-mode .pv-now-title { font-size: 20px; }
+body.tv-mode .pv-now-sub { font-size: 13px; }
+body.tv-mode .pv-controls { padding: 10px 14px 12px; }
+body.tv-mode .pv-btn { height: 46px; }
+body.tv-mode .pv-btn svg { width: 22px; height: 22px; }
+body.tv-mode .pv-btn-main { height: 52px; width: 60px; }
+body.tv-mode .pv-time { font-size: 14px; }
+body.tv-mode .pv-seek { height: 10px; }
+body.tv-mode .pv-item { height: 46px; }
+body.tv-mode .pv-group-head { height: 46px; font-size: 15px; }
+body.tv-mode .tv-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+body.tv-mode .tv-card .tv-art { height: 156px; }
+body.tv-mode .tv-card .tv-name { font-size: 17px; }
+body.tv-mode .tv-tab { font-size: 19px; padding: 14px 26px; }
+
+@media (max-width: 860px) {
+  .tv-hero { padding: 14px; border-radius: 16px; }
+  .tv-brand { font-size: 16px; }
+  .tv-tabs { justify-content: flex-start; gap: 8px; }
+  .tv-tab { font-size: 14px; padding: 10px 14px; border-radius: 13px; }
+  .tv-tab svg { width: 18px; height: 18px; }
+  .tv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tv-art { height: 104px; }
+  .tv-name { font-size: 12.5px; min-height: 31px; }
+  .tv-profile { display: none; }
+  .tv-hint { font-size: 11.5px; }
+}
+
+.tv-cats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tv-cat { padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border-2); background: rgba(18, 10, 19, .55); color: var(--muted); font-weight: 650; font-size: 13px; cursor: pointer; }
+.tv-cat:hover { color: var(--text); border-color: var(--salmon); }
+.tv-cat.on { background: linear-gradient(135deg, var(--salmon), var(--lilac)); border-color: transparent; color: #fff; }
+.tv-cat span { font-size: 11px; opacity: .8; }
+.tv-cat:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+body.tv-mode .tv-cat { font-size: 15px; padding: 9px 16px; }
+
+/* ---------- Lenny TV — EPG, metadados, taxonomia, métricas do player ---------- */
+.pv-epg { position: relative; z-index: 2; margin-top: 6px; background: rgba(18, 10, 19, .72); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 12px; color: #f2e4f2; }
+.pv-epg-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pv-epg-line strong { color: #ffd1c8; }
+.pv-epg-next { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-epg-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); margin-top: 5px; overflow: hidden; }
+.pv-epg-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--salmon), var(--lilac)); transition: width .4s linear; }
+.pv-metrics-mini { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: #e8d6e4; margin-top: 6px; }
+.pv-metrics-mini .m-pill { background: rgba(18, 10, 19, .72); border: 1px solid var(--border); border-radius: 20px; padding: 2px 8px; white-space: nowrap; }
+.pv-metrics-mini .m-good { color: #6ee7b7; border-color: rgba(52, 211, 153, .45); }
+.pv-metrics-mini .m-warn { color: #ffd0a0; border-color: rgba(255, 184, 107, .45); }
+.pv-metrics-mini .m-bad { color: #ff8fa3; border-color: rgba(255, 77, 109, .5); }
+.pv-stats-panel { min-width: 240px; max-width: 320px; max-height: 70vh; overflow-y: auto; }
+.pv-stats-panel .st-row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+.pv-stats-panel .st-badge { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 10.5px; font-weight: 700; }
+.pv-stats-panel .st-badge.good { background: var(--green-bg); color: #6ee7b7; }
+.pv-stats-panel .st-badge.warn { background: var(--amber-bg); color: #ffd0a0; }
+.pv-stats-panel .st-badge.bad { background: var(--red-bg); color: #ff8fa3; }
+.pv-quality { width: auto !important; min-width: 78px !important; padding: 5px 22px 5px 8px !important; font-size: 12px; }
+.pv-quality.hidden { display: none; }
+.epg-list { display: flex; flex-direction: column; gap: 6px; max-height: 56vh; overflow-y: auto; }
+.epg-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(12, 17, 38, .5); }
+.epg-ch { width: 190px; min-width: 0; display: flex; flex-direction: column; }
+.epg-ch strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.epg-prog { flex: 1; min-width: 0; }
+.epg-now { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.epg-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .1); margin: 4px 0; overflow: hidden; }
+.epg-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--salmon), var(--lilac)); }
+.pv-item-epg { font-size: 10px; color: #ffc9bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-meta-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.pv-meta-badges .badge { font-size: 10px; padding: 1px 7px; }
+.pv-cat-select { width: auto !important; min-width: 130px !important; padding: 5px 22px 5px 8px !important; font-size: 12px; }
+@media (max-width: 860px) {
+  .pv-epg { font-size: 11px; padding: 6px 8px; margin-top: 4px; }
+  .pv-metrics-mini { font-size: 10.5px; gap: 4px; }
+  .pv-metrics-mini .m-pill { padding: 2px 6px; }
+  .pv-stats-panel { top: 34px; right: 6px; min-width: 200px; font-size: 11px; }
+  .epg-ch { width: 110px; }
+  .epg-row { gap: 8px; padding: 7px; }
+}
+
+.pv-epg { pointer-events: none; }
+.pv-epg-guide { pointer-events: auto; margin-top: 5px; background: rgba(255, 111, 97, .18); border: 1px solid rgba(255, 138, 122, .45); color: #ffe1d8; border-radius: 7px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+.pv-epg-guide:hover { background: rgba(255, 111, 97, .32); }
+
 </style>
 </head>
 <body>
@@ -933,7 +1049,11 @@ body { min-height: 100dvh; overflow-x: hidden; }
         Séries <span class="nav-badge" id="navSeries">0</span>
       </button>
       <div class="nav-label">Conteúdo</div>
-      <button class="nav-item" data-route="canais">
+            <button class="nav-item" data-route="tv" title="Modo TV — abas grandes TV, Filmes e Séries">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="12.5" rx="2.5"/><path d="M8 21h8M12 17.5V21"/><path d="M9.5 9l4 2.4-4 2.4V9z" fill="currentColor" stroke="none"/></svg>
+        Modo TV
+      </button>
+<button class="nav-item" data-route="canais">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 18v3M8 10.5l4 2.2-4 2.2v-4.4z" fill="currentColor" stroke="none"/></svg>
         Canais <span class="nav-badge" id="navChannels">0</span>
       </button>
@@ -1985,8 +2105,8 @@ window.IPTVParsers = {
       const finish = (v) => { if (settled) return; settled = true; resolve(v); };
       const timer = setTimeout(() => finish(null), 5000);
       try {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { try { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); } catch (_) {} };
+        const req = indexedDB.open(IDB_NAME, 2);
+        req.onupgradeneeded = () => { try { for (const st of [IDB_STORE, 'epg']) { if (!req.result.objectStoreNames.contains(st)) req.result.createObjectStore(st); } } catch (_) {} };
         req.onsuccess = () => { clearTimeout(timer); finish(req.result); };
         req.onerror = () => { clearTimeout(timer); finish(null); };
         req.onblocked = () => { clearTimeout(timer); finish(null); };
@@ -1994,26 +2114,36 @@ window.IPTVParsers = {
     });
     return idbPromise;
   }
-  function idbGet(key) {
+  function idbGet(key, store) {
     return openIdb().then((d) => {
       if (!d) throw new Error('IndexedDB indisponível');
       return new Promise((res, rej) => {
         try {
-          const tx = d.transaction(IDB_STORE, 'readonly');
-          const rq = tx.objectStore(IDB_STORE).get(key);
+          const st = store || IDB_STORE;
+          const tx = d.transaction(st, 'readonly');
+          const rq = tx.objectStore(st).get(key);
           rq.onsuccess = () => res(rq.result);
           rq.onerror = () => rej(rq.error);
         } catch (e) { rej(e); }
       });
     });
   }
-  function idbSet(key, val) {
+  function idbDel(key, store) {
+    return openIdb().then((d) => {
+      if (!d) throw new Error('IndexedDB indisponível');
+      return new Promise((res, rej) => {
+        try { const st = store || IDB_STORE; const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).delete(key); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); } catch (e) { rej(e); }
+      });
+    });
+  }
+  function idbSet(key, val, store) {
     return openIdb().then((d) => {
       if (!d) throw new Error('IndexedDB indisponível');
       return new Promise((res, rej) => {
         try {
-          const tx = d.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(val, key);
+          const st = store || IDB_STORE;
+          const tx = d.transaction(st, 'readwrite');
+          tx.objectStore(st).put(val, key);
           tx.oncomplete = () => res(true);
           tx.onerror = () => rej(tx.error);
           tx.onabort = () => rej(tx.error || new Error('Transação abortada'));
@@ -2401,7 +2531,7 @@ window.IPTVParsers = {
   // ---------- Router ----------
   const state = {
     route: 'dashboard',
-    channels: { search: '', group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1, selected: new Set(), sort: 'name' },
+    channels: { search: '', group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1, selected: new Set(), sort: 'name', cat: '' },
     checker: { running: false, cancel: false, total: 0, done: 0, online: 0, offline: 0, unknown: 0, current: '', controllers: new Set() },
     importRaw: null,
   };
@@ -2411,6 +2541,7 @@ window.IPTVParsers = {
     dashboard: { title: 'Dashboard', sub: 'Visão geral do seu painel', render: renderDashboard },
     player: { title: 'Player', sub: 'Assista sua lista M3U como no VLC — com TV, tela cheia e PiP', render: renderPlayerView },
     series: { title: 'Séries', sub: 'Sua lista de séries organizada por temporada e episódio', render: renderSeriesView },
+    tv: { title: 'Modo TV', sub: 'Interface para TV: TV ao vivo, Filmes e Séries com controle remoto', render: renderTvView },
     canais: { title: 'Canais', sub: 'Gerencie todos os canais importados', render: renderChannels },
     fontes: { title: 'Fontes', sub: 'Listas M3U, Xtream, TXT, JSON, XSPF, PLS e W3U', render: renderSources },
     playlists: { title: 'Playlists', sub: 'Gere arquivos M3U/TXT prontos para os apps de IPTV', render: renderPlaylists },
@@ -2421,6 +2552,10 @@ window.IPTVParsers = {
   function renderHomeView(view) {
     if (window.IPTVHome) { window.IPTVHome.render(view); return; }
     renderDashboard(view);
+  }
+  function renderTvView(view) {
+    if (window.IPTVTV) { window.IPTVTV.render(view); return; }
+    view.innerHTML = `<div class="card"><div class="notice">Módulo Modo TV não carregado.</div></div>`;
   }
   function renderSeriesView(view) {
     if (window.IPTVSeries) { window.IPTVSeries.render(view); return; }
@@ -2596,16 +2731,18 @@ window.IPTVParsers = {
   let chFilterCache = { key: '', list: null };
   function getFilteredChannels() {
     const f = state.channels;
-    const key = [dbVer, f.search, f.group, f.type, f.sourceId, f.status, f.favoritesOnly ? 1 : 0, f.sort].join('|');
+    const key = [dbVer, f.search, f.group, f.type, f.sourceId, f.status, f.favoritesOnly ? 1 : 0, f.sort, f.cat || ''].join('|');
     if (chFilterCache.key === key && chFilterCache.list) return chFilterCache.list;
     const q = normText(f.search.trim());
     const hasQ = q.length > 0;
     const hasGroup = !!f.group, hasType = !!f.type, hasSource = !!f.sourceId, hasStatus = !!f.status, favOnly = !!f.favoritesOnly;
+    const hasCat = !!f.cat; const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
     const status = f.status;
     const list = [];
     for (const c of db.channels) {
       if (!hasType && c.type === 'adult') continue; // adultos ocultos por padrão
       if (hasGroup && c.group !== f.group) continue;
+      if (hasCat && tax && tax.catOf(c).cat !== f.cat) continue;
       if (hasType && c.type !== f.type) continue;
       if (hasSource && c.sourceId !== f.sourceId) continue;
       if (favOnly && !c.favorite) continue;
@@ -2643,6 +2780,7 @@ window.IPTVParsers = {
             <option value="">Todos os tipos</option>
             ${['live', 'movie', 'series', 'adult'].map((k) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${KIND_LABEL[k]}</option>`).join('')}
           </select>
+          ${(() => { try { const tax = window.IPTVEpg && window.IPTVEpg.taxonomy; const cs = tax ? tax.categoryCounts(db.channels.filter((c) => c.type !== 'adult')) : []; return `<select class="select" id="chCat"><option value="">Todas as categorias</option>${cs.map((x) => `<option value="${esc(x.cat)}" ${f.cat === x.cat ? 'selected' : ''}>${esc(x.cat)} (${x.count})</option>`).join('')}</select>`; } catch (_) { return ''; } })()}
           <select class="select" id="chSource"><option value="">Todas as fontes</option>${db.sources.map((s) => `<option value="${esc(s.id)}" ${f.sourceId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
           <select class="select" id="chStatus">
             <option value="">Todos os status</option>
@@ -2673,6 +2811,7 @@ window.IPTVParsers = {
     $('#chSearch').addEventListener('input', debounce((e) => { f.search = e.target.value; f.page = 1; renderChannelsTable(); }, 140));
     $('#chGroup').onchange = (e) => { f.group = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chType').onchange = (e) => { f.type = e.target.value; f.page = 1; renderChannelsTable(); };
+    { const c = $('#chCat'); if (c) c.onchange = (e) => { f.cat = e.target.value; f.page = 1; renderChannelsTable(); }; }
     $('#chSource').onchange = (e) => { f.sourceId = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chStatus').onchange = (e) => { f.status = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chFavBtn').onclick = () => { f.favoritesOnly = !f.favoritesOnly; renderChannels(state.view); };
@@ -3940,6 +4079,7 @@ window.IPTVParsers = {
 
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }
     if (window.IPTVAI && window.IPTVAI.appendToConfig) { try { window.IPTVAI.appendToConfig(view); } catch (_) {} }
+    if (window.IPTVEpg && window.IPTVEpg.appendToConfig) { try { window.IPTVEpg.appendToConfig(view); } catch (_) {} }
     $('#setForm').onsubmit = (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
@@ -4035,6 +4175,7 @@ window.IPTVParsers = {
     buildM3UParts, buildTXTParts, addItemsAsSource, parseContent: P.parseContent, detectKind: P.detectKind, toSVG: QR.toSVG,
     startCheck, openPlayer, openPlaylistDetail, openChannelModal, seedDb, fromSeedChannel,
     importBlobSmart, openImportProgress, flushSave, loadDbAsync,
+    openIdb, idbGet, idbSet, idbDel,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
     refreshBadges, navigate, ensureHls, isHlsUrl, isDirectMedia, isEmbedUrl, toEmbedUrl, copyText,
@@ -4083,6 +4224,7 @@ window.IPTVParsers = {
 
   const S = {
     mounted: false,
+    cat: '', metrics: null, metricsBound: false, metricsTimer: null, reconnect: 0, qualityManual: -1, rvfcId: null, lastQ: null,
     currentId: null,
     hls: null,
     token: 0,
@@ -4178,7 +4320,7 @@ window.IPTVParsers = {
     const p = playerSettings();
     const q = A1.normText(S.search.trim());
     const base = getViewChannels().channels;
-    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0);
+    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0) + '|' + (S.cat || '');
     let sorted;
     if (S.sortedCache && S.sortedCache.key === viewKey) {
       sorted = S.sortedCache.list;
@@ -4189,6 +4331,7 @@ window.IPTVParsers = {
         if (!profileAllows(c, p)) continue;
         if (c.type === 'adult' && !p.showAdult) continue;
         if (S.favOnly && !c.favorite) continue;
+        if (S.cat && window.IPTVEpg && window.IPTVEpg.taxonomy && window.IPTVEpg.taxonomy.catOf(c).cat !== S.cat) continue;
         sorted.push(c);
       }
       sorted.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
@@ -4250,8 +4393,18 @@ window.IPTVParsers = {
       ? `<img class="pv-item-logo" src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="pv-item-logo-fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`
       : `<div class="pv-item-logo-fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`;
     return `${logo}
-      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
+      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${epgSub(ch)}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
       <span class="pv-item-fav ${ch.favorite ? 'on' : ''}" data-fav="${esc(ch.id)}" role="button" tabindex="0" title="${ch.favorite ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="Favoritar">${I.star}</span>`;
+  }
+  function populateCatFilter() {
+    const sel = $('#pvCat'); if (!sel || !window.IPTVEpg || !window.IPTVEpg.taxonomy) return;
+    try {
+      const base = getViewChannels().channels;
+      const cs = window.IPTVEpg.taxonomy.categoryCounts(base);
+      const cur = S.cat;
+      sel.innerHTML = `<option value="">Todas categorias</option>` + cs.map((x) => `<option value="${esc(x.cat)}" ${cur === x.cat ? 'selected' : ''}>${esc(x.cat)} (${fmtNum(x.count)})</option>`).join('');
+      sel.value = cur;
+    } catch (_) {}
   }
   function renderSide(keepScroll) {
     const box = $('#pvGroups');
@@ -4259,6 +4412,7 @@ window.IPTVParsers = {
     const list = getDisplayChannels();
     const cur = getChannel(S.currentId);
     const groups = groupChannels(list);
+    populateCatFilter();
     const countEl = $('#pvCount');
     if (countEl) countEl.textContent = `${fmtNum(list.length)} canais · ${groups.length} grupos`;
     const prevScroll = keepScroll ? box.scrollTop : 0;
@@ -4268,7 +4422,7 @@ window.IPTVParsers = {
       return;
     }
     const firstGroup = groups[0].name;
-    const curGroup = cur ? cur.group : null;
+    const curGroup = (cur && list.indexOf(cur) !== -1) ? cur.group : null;
     const rows = [];
     for (let gi = 0; gi < groups.length; gi++) {
       const g = groups[gi];
@@ -4424,6 +4578,9 @@ window.IPTVParsers = {
     A().save();
     try { document.dispatchEvent(new CustomEvent('iptv:playing', { detail: { id: ch.id } })); } catch (_) {}
     updateNowPlaying(ch);
+    refreshEpgAndMeta(ch);
+    resetMetrics();
+    S.reconnect = 0;
     renderSide(true);
     scrollCurrentIntoView();
     stopPlayback();
@@ -4457,19 +4614,42 @@ window.IPTVParsers = {
         if (Hls && Hls.isSupported()) {
           const hls = new Hls({
             enableWorker: true, lowLatencyMode: false,
+            maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30, maxBufferSize: 60 * 1024 * 1024,
+            startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 1000000, abrBandWidthFactor: 0.9, abrBandWidthUpFactor: 0.7,
+            liveSyncDuration: 3, liveMaxLatencyDuration: 15, liveDurationInfinity: true, maxFragLookUpTolerance: 0.25,
             manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
-            manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 1,
+            manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3,
           });
           S.hls = hls;
+          S.qualityManual = -1;
           hls.loadSource(ch.url);
           hls.attachMedia(v);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             if (token !== S.token) return;
+            S.reconnect = 0;
+            populateQuality(hls);
+            startMetrics();
             if (autoplay) attemptPlay(v);
           });
+          hls.on(Hls.Events.LEVEL_SWITCHED, () => { updateQualityLabel(); });
+          hls.on(Hls.Events.FRAG_LOADED, (_, d) => { try { if (d && d.frag && d.payload && d.stats) S.lastQ = { bytes: d.payload.byteLength || d.stats.total, ms: d.stats.loading && d.stats.loading.end ? d.stats.loading.end - d.stats.loading.start : 0, bw: d.stats.loading && d.stats.loading.first ? d.stats.total / (d.stats.loading.first - d.stats.loading.start) * 8000 : 0 }; } catch (_) {} });
           hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, populateSubtitles);
           hls.on(Hls.Events.ERROR, (_, data) => {
             if (token !== S.token || !data || !data.fatal) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && S.reconnect < 3) {
+              S.reconnect++;
+              setOverlay(`<div class="spinner"></div><div>Reconectando... tentativa ${S.reconnect} de 3</div>`, false);
+              const wait = 800 * Math.pow(2, S.reconnect - 1);
+              setTimeout(() => {
+                if (token !== S.token || S.hls !== hls) return;
+                try { hls.startLoad(); } catch (_) {}
+              }, wait);
+              return;
+            }
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              const alt = A().findAlternatives(ch).find((a) => a.url !== ch.url);
+              if (alt) { try { hls.destroy(); } catch (_) {} if (S.hls === hls) S.hls = null; A().toast('Tentando stream alternativo: ' + alt.name, 'info', 2500); loadChannel(alt, { autoplay: true }); return; }
+            }
             try { hls.destroy(); } catch (_) {}
             if (S.hls === hls) S.hls = null;
             if (v.canPlayType('application/vnd.apple.mpegurl')) {
@@ -4928,8 +5108,18 @@ window.IPTVParsers = {
                 <video id="pvVideo" playsinline preload="metadata" controlslist="nodownload"></video>
                 <iframe id="pvFrame" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" title="Player incorporado"></iframe>
                 <div class="pv-titlebar">
-                  <div><div class="pv-now-title" id="pvNowTitle">Nenhum canal selecionado</div><div class="pv-now-sub" id="pvNowSub">Escolha um canal na lista ao lado</div></div>
+                  <div><div class="pv-now-title" id="pvNowTitle">Nenhum canal selecionado</div><div class="pv-now-sub" id="pvNowSub">Escolha um canal na lista ao lado</div>
+                  <div class="pv-meta-badges" id="pvMetaBadges"></div></div>
                   <div class="row" style="gap:6px;pointer-events:none"><span class="pv-live-badge hidden" id="pvLiveBadge">● AO VIVO</span><span class="pv-live-badge hidden" id="pvCastBadge" style="background:rgba(37,208,122,.92);box-shadow:0 2px 10px rgba(37,208,122,.45)">📺 TV</span></div>
+                </div>
+                <div class="pv-epg-layer" style="position:absolute;left:0;right:0;top:50px;z-index:3;padding:0 12px;pointer-events:none">
+                  <div class="pv-epg" id="pvEpgBox">
+                    <div class="pv-epg-line" id="pvEpgNow">EPG não carregado</div>
+                    <div class="pv-epg-bar"><i id="pvEpgBar"></i></div>
+                    <div class="pv-epg-next" id="pvEpgNext"></div>
+                    <button class="pv-epg-guide" id="pvEpgGuideBtn" title="Abrir guia EPG (agora e a seguir)">Guia EPG</button>
+                  </div>
+                  <div class="pv-metrics-mini" id="pvMetricsMini"></div>
                 </div>
                 <div class="pv-overlay" id="pvOverlay"></div>
                 <button class="pv-unmute hidden" id="pvUnmute" title="Ativar som">🔇 Sem som — clique para ativar</button>
@@ -4955,6 +5145,8 @@ window.IPTVParsers = {
                     <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option>
                     <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option>
                   </select>
+                  <select class="select pv-quality hidden" id="pvQuality" title="Qualidade do stream (HLS)" aria-label="Qualidade"></select>
+                  <button class="pv-btn" id="pvDiag" title="Diagnóstico do stream (buffering, bitrate, fps)" aria-label="Diagnóstico">🩺</button>
                   <select class="select pv-subs hidden" id="pvSubs" title="Legendas" aria-label="Legendas"></select>
                   <button class="pv-btn" id="pvLast" title="Canal anterior (zapping)" aria-label="Canal anterior (zapping)">↩</button>
                   <button class="pv-btn" id="pvStats" title="Estatísticas do stream (resolução, buffer, qualidade)" aria-label="Estatísticas">ⓘ</button>
@@ -5023,6 +5215,7 @@ window.IPTVParsers = {
             <div class="pv-side-opts">
               <button class="btn btn-sm" id="pvFavOnly" title="Mostrar somente favoritos">${I.star} Favoritos</button>
               <label class="row small" style="gap:4px;cursor:pointer" title="Mostrar canais adultos"><input type="checkbox" class="checkbox" id="pvShowAdult"> Adulto</label>
+              <select class="select pv-cat-select" id="pvCat" title="Filtrar por categoria"><option value="">Todas categorias</option></select>
               <span class="small muted" id="pvCount"></span>
             </div>
             <div class="pv-groups" id="pvGroups"></div>
@@ -5179,6 +5372,9 @@ window.IPTVParsers = {
     $('#pvReload').onclick = () => { const ch = currentChannel(); if (ch) { loadChannel(ch, { autoplay: true }); A1.toast('Recarregando stream...', 'info', 1500); } };
     const lastBtn = $('#pvLast'); if (lastBtn) lastBtn.onclick = () => goPrevChannel();
     const statsBtn = $('#pvStats'); if (statsBtn) statsBtn.onclick = () => toggleStats();
+    const diagBtn = $('#pvDiag'); if (diagBtn) diagBtn.onclick = () => openDiagnostics();
+    { const eb = $('#pvEpgGuideBtn'); if (eb) eb.onclick = (ev) => { ev.stopPropagation(); if (window.IPTVEpg) window.IPTVEpg.openGuide(); }; }
+    { const pc = $('#pvCat'); if (pc) pc.onchange = () => { S.cat = pc.value; renderSide(); }; }
     const docPipBtn = $('#pvDocPip'); if (docPipBtn) docPipBtn.onclick = () => toggleDocPip();
     const extBtn = $('#pvExtend'); if (extBtn) extBtn.onclick = () => openExtendedWindow(currentChannel());
     const extGuide = $('#pvExtendGuide'); if (extGuide) extGuide.onclick = () => openExtendGuide();
@@ -5339,29 +5535,172 @@ window.IPTVParsers = {
     const btn = $('#pvStats'); if (btn) btn.classList.toggle('pv-casting', S.statsOpen);
     if (S.statsOpen) updateStatsPanel();
   }
-  function updateStatsPanel() {
-    const panel = $('#pvStatsPanel'); const v = $('#pvVideo'); const ch = currentChannel();
-    if (!panel || !v) return;
-    const res = (v.videoWidth && v.videoHeight) ? `${v.videoWidth}×${v.videoHeight}` : '—';
-    let buf = 0;
-    try { if (v.buffered && v.buffered.length) buf = Math.max(0, v.buffered.end(v.buffered.length - 1) - v.currentTime); } catch (_) {}
-    let q = null;
-    try { q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; } catch (_) {}
-    let level = '—';
-    if (S.hls && S.hls.levels && S.hls.currentLevel >= 0) {
-      const l = S.hls.levels[S.hls.currentLevel];
-      if (l) level = `${l.height || '?'}p${l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : ''}`;
+  function computeMetrics() {
+    const v = $('#pvVideo'); const ch = currentChannel();
+    const hls = S.hls;
+    const m = { res: '—', bitrateKbps: 0, fps: 0, bufferAhead: 0, latency: null, dropped: 0, totalFrames: 0, level: '—', stalls: 0, bufferMs: 0, live: false, status: 'warn', protocol: '—', quality: '—' };
+    if (!v) return m;
+    if (v.videoWidth && v.videoHeight) m.res = `${v.videoWidth}×${v.videoHeight}`;
+    try { if (v.buffered && v.buffered.length) m.bufferAhead = Math.max(0, v.buffered.end(v.buffered.length - 1) - v.currentTime); } catch (_) {}
+    try { const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; if (q) { m.dropped = q.droppedVideoFrames || 0; m.totalFrames = q.totalVideoFrames || 0; } } catch (_) {}
+    m.fps = Math.round((S.metrics && S.metrics.fps) || 0);
+    if (hls) {
+      m.protocol = 'HLS';
+      if (hls.levels && hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
+        const l = hls.levels[hls.currentLevel];
+        m.level = `${l.height || '?'}p`;
+        m.quality = l.height ? (l.height >= 2160 ? '4K' : l.height >= 1080 ? 'FHD' : l.height >= 720 ? 'HD' : 'SD') : '—';
+        if (l.bitrate) m.bitrateKbps = Math.round(l.bitrate / 1000);
+      }
+      if (S.lastQ && S.lastQ.bw > 0) m.bitrateKbps = Math.round(S.lastQ.bw / 1000);
+      else if (!m.bitrateKbps && hls.bandwidthEstimate) m.bitrateKbps = Math.round(hls.bandwidthEstimate / 1000);
+      if (typeof hls.latency === 'number' && isFinite(hls.latency)) m.latency = hls.latency;
+    } else if (ch && !A().isEmbedUrl(ch.url)) {
+      m.protocol = 'direto';
+      try {
+        const entries = performance.getEntriesByType('resource').filter((e) => ch.url && e.name && (e.name.includes(ch.url.split('?')[0]) || e.name.includes('sample')));
+        const last = entries[entries.length - 1];
+        if (last && last.duration > 0 && last.transferSize > 0) m.bitrateKbps = Math.round((last.transferSize * 8) / last.duration);
+      } catch (_) {}
+      if (ch.type === 'live') m.latency = m.bufferAhead;
     }
+    m.live = !!(ch && (ch.__live || !isFinite(v.duration) || !v.duration));
+    if (S.metrics) {
+      m.stalls = S.metrics.stalls || 0;
+      let buf = S.metrics.bufferMs || 0;
+      if (S.metrics.stallStart) buf += Date.now() - S.metrics.stallStart;
+      m.bufferMs = buf;
+    }
+    if (m.live) {
+      const bad = m.bufferAhead < 1.5 || m.stalls >= 3 || m.dropped > 30;
+      const warn = m.bufferAhead < 4 || m.stalls >= 1 || m.dropped > 5;
+      m.status = bad ? 'bad' : warn ? 'warn' : 'good';
+    } else {
+      const ratio = m.totalFrames ? m.dropped / m.totalFrames : 0;
+      m.status = (m.stalls >= 3 || ratio > 0.05) ? 'bad' : (m.stalls >= 1 || ratio > 0.01) ? 'warn' : 'good';
+    }
+    return m;
+  }
+  function fmtBitrate(kbps) { if (!kbps) return '—'; return kbps >= 1000 ? (kbps / 1000).toFixed(2) + ' Mbps' : Math.round(kbps) + ' kbps'; }
+  function statusWord(s) { return s === 'good' ? 'Bom' : s === 'bad' ? 'Ruim' : 'Atenção'; }
+  function updateStatsPanel() {
+    const panel = $('#pvStatsPanel'); const mini = $('#pvMetricsMini');
+    const m = computeMetrics();
+    if (mini) {
+      const cls = m.status === 'good' ? 'm-good' : m.status === 'bad' ? 'm-bad' : 'm-warn';
+      mini.innerHTML = `<span class="m-pill ${cls}">● ${statusWord(m.status)}</span><span class="m-pill">${esc(m.res)}</span><span class="m-pill">${fmtBitrate(m.bitrateKbps)}</span><span class="m-pill">${m.fps ? m.fps + ' fps' : '— fps'}</span><span class="m-pill">buf ${m.bufferAhead.toFixed(1)}s</span>${m.live && m.latency !== null ? `<span class="m-pill">lat ${m.latency.toFixed(1)}s</span>` : ''}`;
+    }
+    if (!panel || !S.statsOpen) return;
+    const cls = m.status === 'good' ? 'good' : m.status === 'bad' ? 'bad' : 'warn';
     panel.innerHTML = `
-      <div class="row-between mb-8"><strong>Estatísticas</strong><span class="small muted">${esc(ch ? ch.name.slice(0, 28) : '')}</span></div>
-      <div class="st-row"><span>Resolução</span><span>${res}</span></div>
-      <div class="st-row"><span>Qualidade (HLS)</span><span>${esc(level)}</span></div>
-      <div class="st-row"><span>Buffer</span><span>${buf.toFixed(1)} s</span></div>
-      <div class="st-row"><span>Velocidade</span><span>${(v.playbackRate || 1).toFixed(2)}x</span></div>
-      <div class="st-row"><span>Pronto (readyState)</span><span>${v.readyState}/4</span></div>
-      <div class="st-row"><span>Frames perdidos</span><span>${q ? q.droppedVideoFrames + '/' + q.totalVideoFrames : '—'}</span></div>
-      <div class="st-row"><span>Latência estimada</span><span>${S.hls && S.hls.latency ? S.hls.latency.toFixed(1) + ' s' : '—'}</span></div>
-      <div class="st-row"><span>Protocolo</span><span>${A().isHlsUrl(ch ? ch.url : '') ? 'HLS' : A().isEmbedUrl(ch ? ch.url : '') ? 'iframe' : 'direto'}</span></div>`;
+      <div class="row-between mb-8"><strong>Estatísticas ao vivo</strong><span class="st-badge ${cls}">${statusWord(m.status)}</span></div>
+      <div class="st-row"><span>Resolução</span><span>${esc(m.res)}</span></div>
+      <div class="st-row"><span>Qualidade</span><span>${esc(m.quality)} · ${esc(m.level)}</span></div>
+      <div class="st-row"><span>Bitrate estimado</span><span>${fmtBitrate(m.bitrateKbps)}</span></div>
+      <div class="st-row"><span>FPS / refresh</span><span>${m.fps ? m.fps + ' fps' : '—'}</span></div>
+      <div class="st-row"><span>Buffer à frente</span><span>${m.bufferAhead.toFixed(1)} s</span></div>
+      <div class="st-row"><span>Latência ao vivo</span><span>${m.latency !== null ? m.latency.toFixed(1) + ' s' : '—'}</span></div>
+      <div class="st-row"><span>Frames perdidos</span><span>${m.dropped}/${m.totalFrames}</span></div>
+      <div class="st-row"><span>Stalls</span><span>${m.stalls}</span></div>
+      <div class="st-row"><span>Buffering total</span><span>${(m.bufferMs / 1000).toFixed(1)} s</span></div>
+      <div class="st-row"><span>Velocidade</span><span>${(($('#pvVideo') && $('#pvVideo').playbackRate) || 1).toFixed(2)}x</span></div>
+      <div class="st-row"><span>Protocolo</span><span>${esc(m.protocol)}</span></div>
+      <div class="row mt-8"><button class="btn btn-sm" id="pvDiagFromPanel">🩺 Diagnóstico</button></div>`;
+    const d = $('#pvDiagFromPanel'); if (d) d.onclick = openDiagnostics;
+  }
+  function resetMetrics() {
+    S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null };
+    S.lastQ = null;
+    const mini = $('#pvMetricsMini'); if (mini) mini.innerHTML = '';
+  }
+  function startMetrics() {
+    const v = $('#pvVideo'); if (!v) return;
+    if (!S.metrics) resetMetrics();
+    if (!S.metricsBound) {
+      S.metricsBound = true;
+      v.addEventListener('waiting', () => { if (S.metrics && !S.metrics.stallStart) S.metrics.stallStart = Date.now(); });
+      const endStall = () => { if (S.metrics && S.metrics.stallStart) { S.metrics.stalls++; S.metrics.bufferMs += Date.now() - S.metrics.stallStart; S.metrics.stallStart = 0; } };
+      v.addEventListener('playing', endStall);
+      v.addEventListener('canplay', endStall);
+      v.addEventListener('timeupdate', () => { if (S.metrics) { const now = performance.now(); if (S.metrics.lastTs && !S.rvfcId) { const dt = (now - S.metrics.lastTs) / 1000; if (dt > 0.05) { const f = (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0); if (S.metrics.lastFrames !== undefined) { const df = f - S.metrics.lastFrames; if (df > 0 && dt < 2) S.metrics.fps = df / dt; } S.metrics.lastFrames = f; } } S.metrics.lastTs = now; } });
+      v.addEventListener('loadedmetadata', () => { S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null }; });
+    }
+    if (typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
+      const cb = (now, meta) => {
+        if (!S.metrics) S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0 };
+        const ts = meta && meta.mediaTime !== undefined ? meta.mediaTime : now / 1000;
+        if (S.metrics.frames > 0 && S.metrics.lastFrameTs !== undefined) {
+          const dt = ts - S.metrics.lastFrameTs;
+          if (dt > 0.001) S.metrics.fps = S.metrics.fps ? S.metrics.fps * 0.8 + (1 / dt) * 0.2 : 1 / dt;
+        }
+        S.metrics.frames++; S.metrics.lastFrameTs = ts;
+        if (S.mounted) S.rvfcId = v.requestVideoFrameCallback(cb); else S.rvfcId = null;
+      };
+      try { S.rvfcId = v.requestVideoFrameCallback(cb); } catch (_) {}
+    }
+    if (S.metricsTimer) clearInterval(S.metricsTimer);
+    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, 1000);
+    updateStatsPanel();
+  }
+  function openDiagnostics() {
+    const m = computeMetrics(); const ch = currentChannel();
+    const cls = m.status === 'good' ? 'good' : m.status === 'bad' ? 'bad' : 'warn';
+    const tips = [];
+    if (m.bufferAhead < 2) tips.push('Buffer baixo: verifique a conexão ou reduza a qualidade manualmente no seletor de qualidade.');
+    if (m.stalls > 0) tips.push(`${m.stalls} stall(s) detectado(s): tente uma qualidade menor ou outro stream alternativo.`);
+    if (m.dropped > 10) tips.push('Muitos frames perdidos: feche outras abas/apps ou reduza a resolução.');
+    if (!tips.length) tips.push('Stream saudável: buffer, bitrate e fps dentro do esperado.');
+    A().openModal({
+      title: '🩺 Diagnóstico do stream',
+      wide: true,
+      body: `<div class="stack" style="gap:10px">
+        <div class="row"><span class="st-badge ${cls}" style="padding:4px 12px;border-radius:20px;font-weight:700">${statusWord(m.status)}</span><strong>${esc(ch ? ch.name : '—')}</strong></div>
+        <div class="grid grid-2">
+          <div class="ai-answer">Resolução: ${esc(m.res)}\nQualidade: ${esc(m.quality)} (${esc(m.level)})\nBitrate estimado: ${fmtBitrate(m.bitrateKbps)}\nFPS: ${m.fps || '—'}\nProtocolo: ${esc(m.protocol)}</div>
+          <div class="ai-answer">Buffer à frente: ${m.bufferAhead.toFixed(1)} s\nLatência ao vivo: ${m.latency !== null ? m.latency.toFixed(1) + ' s' : '—'}\nStalls: ${m.stalls}\nBuffering total: ${(m.bufferMs / 1000).toFixed(1)} s\nFrames perdidos: ${m.dropped}/${m.totalFrames}</div>
+        </div>
+        <div class="notice blue small"><strong>Dicas:</strong><br>${tips.map((t) => '• ' + esc(t)).join('<br>')}<br>• O player usa buffer de 30s (máx. 60s) e reconexão automática com backoff em falhas de rede.</div>
+        <div class="small muted">URL: <span class="mono" style="word-break:break-all">${esc(ch ? ch.url : '')}</span></div>
+      </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+    });
+  }
+  function populateQuality(hls) {
+    const sel = $('#pvQuality'); if (!sel || !hls || !hls.levels) return;
+    const heights = Array.from(new Set(hls.levels.map((l) => l.height).filter(Boolean))).sort((a, b) => b - a);
+    if (!heights.length) { sel.classList.add('hidden'); return; }
+    sel.classList.remove('hidden');
+    sel.innerHTML = `<option value="-1">Auto</option>` + heights.map((h) => `<option value="${h}">${h >= 2160 ? '4K' : h >= 1080 ? 'FHD' : h >= 720 ? 'HD' : 'SD'} ${h}p</option>`).join('');
+    sel.value = String(S.qualityManual >= 0 && heights.includes(S.qualityManual) ? S.qualityManual : -1);
+    sel.onchange = () => {
+      const h = Number(sel.value);
+      S.qualityManual = h;
+      if (!S.hls) return;
+      if (h < 0) { S.hls.currentLevel = -1; S.hls.nextLevel = -1; A().toast('Qualidade: automática', 'info', 1500); }
+      else { const idx = S.hls.levels.findIndex((l) => l.height === h); if (idx >= 0) { S.hls.currentLevel = idx; S.hls.loadLevel = idx; A().toast('Qualidade manual: ' + h + 'p', 'info', 1500); } }
+      updateQualityLabel();
+    };
+  }
+  function updateQualityLabel() {
+    const sel = $('#pvQuality'); if (!sel) return;
+    if (S.hls && S.hls.currentLevel >= 0 && S.hls.levels && S.hls.levels[S.hls.currentLevel] && S.qualityManual < 0) {
+      const h = S.hls.levels[S.hls.currentLevel].height; if (h) sel.value = String(h);
+    }
+  }
+  function epgSub(ch) {
+    try {
+      if (!window.IPTVEpg) return '';
+      const r = window.IPTVEpg.progFor(ch);
+      if (r && r.now) return ' · ' + r.now[2].slice(0, 28);
+    } catch (_) {}
+    return '';
+  }
+  function refreshEpgAndMeta(ch) {
+    try {
+      const mb = $('#pvMetaBadges');
+      if (mb && window.IPTVEpg) mb.innerHTML = window.IPTVEpg.meta.metaBadgesHtml(ch);
+      if (window.IPTVEpg) window.IPTVEpg.updateNowPlayingEpg();
+    } catch (_) {}
   }
 
   // ---------- Janela flutuante (Document Picture-in-Picture) ----------
@@ -5588,7 +5927,7 @@ window.IPTVParsers = {
     } else A().navigate('player');
   }
 
-  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, openSeries, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S };
+  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, openSeries, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S , computeMetrics, openDiagnostics, populateQuality, renderSide, getDisplayChannels};
 })();
 
 </script>
@@ -6962,8 +7301,16 @@ window.IPTVParsers = {
       }
     } catch (_) {}
 
+    const taxOfRow = (window.IPTVEpg && window.IPTVEpg.taxonomy) ? window.IPTVEpg.taxonomy : null;
+    const ROW_CAT = { noticias: 'Notícias', esportes: 'Esportes', filmes: 'Filmes', series: 'Séries', infantil: 'Infantil', documentarios: 'Documentários', musica: 'Música', religioso: 'Religião', variedades: 'Variedades' };
     const catRows = CATEGORY_ROWS.map((cat) => {
       const items = allowed.filter((c) => {
+        if (taxOfRow && ROW_CAT[cat.key]) {
+          const cc = taxOfRow.catOf(c);
+          if (cc.cat === ROW_CAT[cat.key]) return true;
+          if (cat.type && c.type === cat.type) return true;
+          return false;
+        }
         if (cat.type && c.type !== cat.type) return false;
         if (cat.key === 'infantil' && !KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) return false;
         return cat.re.test((c.group || '') + ' ' + (c.name || ''));
@@ -7976,6 +8323,792 @@ window.IPTVParsers = {
   }
   window.IPTVSeries = { parseName, isSeriesChannel, buildIndex, byKey, infoFor, channelsOf, subtitle, open, render, navCount, state, cleanEpTitle };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+})();
+
+</script>
+<script>
+/* Lenny TV — Modo TV (interface 10 pés): abas grandes TV (ao vivo) / Filmes / Séries */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const esc = (s) => A().esc(s);
+  const fmtNum = (n) => A().fmtNum(n);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const S = { tab: 'live', limit: 120, cat: '' };
+
+  function allowed() {
+    const db = A().db;
+    if (window.IPTVHome && window.IPTVHome.allows) return db.channels.filter((c) => window.IPTVHome.allows(c));
+    return db.channels.filter((c) => c.type !== 'adult');
+  }
+  function seriesList() {
+    if (!window.IPTVSeries) return [];
+    return window.IPTVSeries.buildIndex().list.filter((sr) => {
+      for (const arr of sr.seasons.values()) for (const e of arr) if (!window.IPTVHome || window.IPTVHome.allows(e.ch)) return true;
+      return false;
+    });
+  }
+  function cardHtml(ch, big) {
+    const initial = esc((ch.name || '?').trim().charAt(0).toUpperCase());
+    const art = ch.logo
+      ? `<img class="tv-logo" src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="tv-fb" style="display:none">${initial}</div>`
+      : `<div class="tv-fb">${initial}</div>`;
+    return `<button class="tv-card" data-tv-play="${esc(ch.id)}" title="${esc(ch.name)}" aria-label="Assistir ${esc(ch.name)}">
+      <div class="tv-art">${art}${ch.type === 'live' ? '<span class="tv-live">AO VIVO</span>' : `<span class="tv-kind">${ch.type === 'movie' ? 'FILME' : ch.type === 'series' ? 'SÉRIE' : ''}</span>`}<span class="tv-play">▶</span></div>
+      <div class="tv-body"><div class="tv-name">${esc(ch.name)}</div><div class="tv-sub">${esc(ch.group || '')}</div></div>
+    </button>`;
+  }
+  function seriesCardHtml(s) {
+    const initial = esc((s.name || '?').trim().charAt(0).toUpperCase());
+    const art = s.logo
+      ? `<img class="tv-logo" src="${esc(s.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="tv-fb" style="display:none">${initial}</div>`
+      : `<div class="tv-fb">${initial}</div>`;
+    return `<button class="tv-card tv-serie" data-tv-serie="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
+      <div class="tv-art">${art}<span class="tv-kind">SÉRIE</span><span class="tv-play">▶</span></div>
+      <div class="tv-body"><div class="tv-name">${esc(s.name)}</div><div class="tv-sub">${s.seasonNumbers.length} temp. · ${s.episodeCount} eps.</div></div>
+    </button>`;
+  }
+
+  function render(view) {
+    const A1 = A();
+    if (!A1.db.settings.tvMode) { A1.db.settings.tvMode = true; A1.save(); }
+    document.body.classList.add('tv-mode');
+    const prof = window.IPTVHome ? window.IPTVHome.activeProfile() : { name: 'Adulto' };
+    const all = allowed();
+    const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
+    const inCat = (c) => !S.cat || !tax || tax.catOf(c).cat === S.cat;
+    const live = all.filter((c) => c.type === 'live' && inCat(c));
+    const movies = all.filter((c) => c.type === 'movie' && inCat(c));
+    let series = seriesList();
+    if (S.cat && S.cat !== 'Séries' && S.cat !== 'Filmes') series = [];
+    const counts = { live: live.length, movie: movies.length, series: series.length };
+    const tab = S.tab;
+    let itemsHtml = '';
+    if (tab === 'live') itemsHtml = live.slice(0, S.limit).map((c) => cardHtml(c)).join('');
+    else if (tab === 'movie') itemsHtml = movies.slice(0, S.limit).map((c) => cardHtml(c)).join('');
+    else itemsHtml = series.slice(0, S.limit).map((s) => seriesCardHtml(s)).join('');
+    const totalForTab = tab === 'live' ? live.length : tab === 'movie' ? movies.length : series.length;
+
+    view.innerHTML = `
+      <div class="tv-page" id="tvPage">
+        <div class="tv-hero">
+          <div class="tv-hero-top">
+            <div class="tv-brand"><span class="tv-dot"></span> Lenny TV <span class="tv-tvbadge">MODO TV</span></div>
+            <div class="tv-tabs" role="tablist" aria-label="Categorias">
+              <button class="tv-tab ${tab === 'live' ? 'on' : ''}" data-tv-tab="live" role="tab" aria-selected="${tab === 'live'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg>
+                TV <span class="tv-tab-count">${fmtNum(counts.live)}</span>
+              </button>
+              <button class="tv-tab ${tab === 'movie' ? 'on' : ''}" data-tv-tab="movie" role="tab" aria-selected="${tab === 'movie'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg>
+                Filmes <span class="tv-tab-count">${fmtNum(counts.movie)}</span>
+              </button>
+              <button class="tv-tab ${tab === 'series' ? 'on' : ''}" data-tv-tab="series" role="tab" aria-selected="${tab === 'series'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M9.5 8.5l4 2.5-4 2.5v-5z" fill="currentColor" stroke="none"/></svg>
+                Séries <span class="tv-tab-count">${fmtNum(counts.series)}</span>
+              </button>
+            </div>
+            <div class="tv-profile">${esc(prof.avatar || '🧑')} ${esc(prof.name)}</div>
+          </div>
+          <div class="tv-cats" id="tvCats"></div>
+        <div class="tv-hint">Use as <span class="kbd">setas</span> do controle remoto para navegar, <span class="kbd">Enter</span> para assistir e <span class="kbd">Esc</span> para voltar. Aba atual: <strong>${tab === 'live' ? 'TV ao vivo' : tab === 'movie' ? 'Filmes' : 'Séries'}</strong> · ${fmtNum(totalForTab)} itens.</div>
+        </div>
+        <div class="tv-grid" id="tvGrid" role="tabpanel">
+          ${itemsHtml || `<div class="tv-empty"><div style="font-size:40px">📺</div><div>Nenhum item nesta categoria com o perfil atual.</div><div class="small">Importe uma lista M3U ou troque o perfil.</div></div>`}
+        </div>
+        ${totalForTab > S.limit ? `<div class="tv-more-wrap"><button class="btn tv-more" id="tvMore">Mostrar mais (${fmtNum(totalForTab - S.limit)} restantes)</button></div>` : ''}
+      </div>`;
+
+    { const cbox = $('#tvCats', view); if (cbox && tax) { const base = S.tab === 'live' ? all.filter((c) => c.type === 'live') : S.tab === 'movie' ? all.filter((c) => c.type === 'movie') : all; const cs = tax.categoryCounts(base); cbox.innerHTML = `<button class="tv-cat ${!S.cat ? 'on' : ''}" data-tv-cat="">Todas</button>` + cs.map((x) => `<button class="tv-cat ${S.cat === x.cat ? 'on' : ''}" data-tv-cat="${esc(x.cat)}">${esc(x.cat)} <span>${fmtNum(x.count)}</span></button>`).join(''); cbox.querySelectorAll('[data-tv-cat]').forEach((b) => b.onclick = () => { S.cat = b.dataset.tvCat; S.limit = 120; render(view); }); } }
+    view.querySelectorAll('[data-tv-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tvTab; S.cat = ''; S.limit = 120; render(view); setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first) first.focus(); }, 60); });
+    view.querySelectorAll('[data-tv-play]').forEach((b) => b.onclick = () => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(b.dataset.tvPlay); });
+    view.querySelectorAll('[data-tv-serie]').forEach((b) => b.onclick = () => { if (window.IPTVSeries) window.IPTVSeries.open(b.dataset.tvSerie); });
+    const more = $('#tvMore', view); if (more) more.onclick = () => { S.limit += 120; render(view); };
+    // foco inicial no primeiro card
+    setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first && !document.activeElement.closest('.modal')) { try { first.focus({ preventScroll: true }); } catch (_) { first.focus(); } } }, 80);
+    if (A1.state && A1.state.route === 'tv') { /* nada */ }
+  }
+
+  // Navegação espacial (setas + Enter) dentro do Modo TV
+  function spatial(e) {
+    if (!A().state || A().state.route !== 'tv') return;
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (document.querySelector('#modalRoot .modal')) return;
+    if (e.key === 'Escape') { A().navigate('home'); return; }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const els = $$('#tvPage .tv-tab, #tvPage .tv-card, #tvPage .tv-more').filter((el) => el.offsetParent !== null);
+    if (!els.length) return;
+    e.preventDefault();
+    const cur = els.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { els[0].focus(); return; }
+    const r = cur.getBoundingClientRect();
+    let best = null, bestScore = Infinity;
+    for (const el of els) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect();
+      const dx = (b.left + b.width / 2) - (r.left + r.width / 2);
+      const dy = (b.top + b.height / 2) - (r.top + r.height / 2);
+      let valid = false, primary = 0, secondary = 0;
+      if (e.key === 'ArrowRight') { valid = dx > 8; primary = dx; secondary = Math.abs(dy); }
+      if (e.key === 'ArrowLeft') { valid = dx < -8; primary = -dx; secondary = Math.abs(dy); }
+      if (e.key === 'ArrowDown') { valid = dy > 8; primary = dy; secondary = Math.abs(dx); }
+      if (e.key === 'ArrowUp') { valid = dy < -8; primary = -dy; secondary = Math.abs(dx); }
+      if (!valid) continue;
+      const score = primary + secondary * 2.4;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) { best.focus(); try { best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} }
+  }
+
+  function boot() {
+    let tries = 0;
+    const wait = () => {
+      if (window.__IPTV_READY__ && typeof window.__IPTV_READY__.then === 'function') {
+        window.__IPTV_READY__.then(() => { document.addEventListener('keydown', spatial); }, () => {});
+        return;
+      }
+      if (tries++ > 200) return;
+      setTimeout(wait, 20);
+    };
+    wait();
+  }
+  window.IPTVTV = { render, state: S, spatial };
+  boot();
+})();
+
+</script>
+<script>
+/* Lenny TV — EPG (XMLTV / Xtream), metadados e taxonomia */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const esc = (s) => A().esc(s);
+  const fmtNum = (n) => A().fmtNum(n);
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const norm = (s) => A().normText(s || '');
+
+  // ======================= TAXONOMIA =======================
+  const CANON = [
+    { cat: 'Notícias', re: /(not[ií]cia|news|jornal|informa|cnn|bbc|globo ?news|record ?news|band ?news)/i },
+    { cat: 'Esportes', re: /(esporte|sport|futebol|football|soccer|nba|ufc|luta|f1|motor|espn|premiere|olimp)/i },
+    { cat: 'Filmes', re: /(filme|movie|cinema|lan[cç]amento|telecine|a[cç][aã]o|com[eé]dia|drama|terror|suspense|romance|fic[cç][aã]o|aventura|anima[cç][aã]o|policial|guerra|faroeste|document)/i },
+    { cat: 'Séries', re: /(s[eé]rie|series|temporada|novela|anime|dorama|sitcom|miniss[eé]rie)/i },
+    { cat: 'Infantil', re: /(infantil|kids|anima|desenho|cartoon|family|fam[ií]lia|turma|peppa|masha|disney|nick|baby|beb[eê]|crian[cç]|cartoonito)/i },
+    { cat: 'Documentários', re: /(document|docu|natureza|hist[oó]ria|ci[eê]ncia|discovery|history|animal|geographic|explora)/i },
+    { cat: 'Música', re: /(m[uú]sica|music|show|clipe|mtv|funk|sertanejo|gospel|r[aá]dio|concert|rock|pop|hits)/i },
+    { cat: 'Religião', re: /(relig|igreja|deus|jesus|crist[aã]o|cat[oó]lic|evang|gospel|budis|islam|judai)/i },
+    { cat: 'Adulto', re: /(adulto|adult|xxx|er[oó]tic|18\+|playboy|sexy)/i },
+    { cat: 'Variedades', re: /(variedade|entretenimento|geral|general|lifestyle|estilo|cultura|viagem|culin[aá]ria|automotivo|cl[aá]ssic|com[eé]dia|policial|aberto|fechado|local|regional)/i },
+  ];
+  const GENRES = ['Ação', 'Comédia', 'Drama', 'Terror', 'Suspense', 'Romance', 'Ficção', 'Aventura', 'Animação', 'Documentário', 'Policial', 'Guerra', 'Faroeste', 'Musical', 'Fantasia', 'Infantil', 'Notícias', 'Esportes', 'Variedades'];
+  const GENRE_RE = [
+    ['Ação', /(a[cç][aã]o|action)/i], ['Comédia', /(com[eé]dia|comedy|sitcom)/i], ['Drama', /(drama)/i], ['Terror', /(terror|horror)/i],
+    ['Suspense', /(suspense|thriller)/i], ['Romance', /(romance|rom[aá]ntic)/i], ['Ficção', /(fic[cç][aã]o|sci[- ]?fi|fantasia|fantasy)/i],
+    ['Aventura', /(aventura|adventure)/i], ['Animação', /(anima[cç][aã]o|anime|cartoon|infantil|kids)/i], ['Documentário', /(document|docu)/i],
+    ['Policial', /(policial|crime|detetive)/i], ['Guerra', /(guerra|war)/i], ['Faroeste', /(faroeste|western)/i], ['Musical', /(musical|m[uú]sica|music)/i],
+    ['Notícias', /(not[ií]cia|news|jornal)/i], ['Esportes', /(esporte|sport|futebol|football)/i], ['Variedades', /(variedade|entretenimento|geral)/i],
+  ];
+  function parseGroupTokens(group) {
+    return String(group || '').split(/\s*[|/\\\-–—:>»]\s*/).map((x) => x.trim()).filter(Boolean);
+  }
+  function genreFrom(text) {
+    for (const [g, re] of GENRE_RE) if (re.test(text)) return g;
+    return null;
+  }
+  function canonicalFor(group) {
+    const raw = String(group || '').trim() || 'Sem grupo';
+    const overrides = (A().db && A().db.settings && A().db.settings.taxonomy && A().db.settings.taxonomy.overrides) || {};
+    const nk = norm(raw);
+    if (overrides[nk]) { const v = String(overrides[nk]); const parts = v.split(' · '); return { cat: parts[0], sub: parts[1] || '', label: v }; }
+    const tokens = parseGroupTokens(raw);
+    let cat = null, sub = '';
+    for (const t of tokens) {
+      const hit = CANON.find((c) => c.re.test(t));
+      if (hit) { cat = hit.cat; break; }
+    }
+    if (!cat) {
+      // tenta gênero puro (ex.: "Ação" → Filmes · Ação)
+      const g = genreFrom(raw);
+      if (g && ['Ação', 'Comédia', 'Drama', 'Terror', 'Suspense', 'Romance', 'Ficção', 'Aventura', 'Animação', 'Documentário', 'Policial', 'Guerra', 'Faroeste', 'Musical'].includes(g)) { cat = 'Filmes'; sub = g; }
+      else if (g === 'Notícias' || g === 'Esportes' || g === 'Variedades') { cat = g; }
+      else cat = 'Variedades';
+    }
+    // subcategoria: tokens restantes ou gênero
+    const rest = tokens.filter((t) => { const hit = CANON.find((c) => c.re.test(t)); return !hit; }).join(' ');
+    if (!sub) {
+      const g = genreFrom(rest || raw);
+      if (g && (cat === 'Filmes' || cat === 'Séries')) sub = g;
+      else if (rest) sub = rest.slice(0, 40);
+      else if (cat === 'Filmes' || cat === 'Séries') sub = g || 'Outros';
+    }
+    if (cat === 'Filmes' && !sub) sub = 'Outros';
+    if (cat === 'Séries' && !sub) sub = 'Outros';
+    const label = sub && (cat === 'Filmes' || cat === 'Séries') ? `${cat} · ${sub}` : (cat === 'Variedades' && sub && norm(sub) !== norm(cat) ? `Variedades · ${sub}` : cat);
+    return { cat, sub, label };
+  }
+  function catOf(ch) {
+    if (ch && ch._cat) return ch._cat;
+    const r = canonicalFor(ch ? ch.group : '');
+    try { Object.defineProperty(ch, '_cat', { value: r, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return r;
+  }
+  function categoryCounts(channels) {
+    const map = new Map();
+    for (const c of channels) {
+      const k = catOf(c).cat;
+      map.set(k, (map.get(k) || 0) + 1);
+    }
+    return Array.from(map.entries()).map(([cat, count]) => ({ cat, count })).sort((a, b) => b.count - a.count || a.cat.localeCompare(b.cat));
+  }
+  function mappingPreview(channels) {
+    const map = new Map();
+    for (const c of channels) {
+      const from = c.group || 'Sem grupo';
+      const to = catOf(c).label;
+      const k = from + ' → ' + to;
+      if (!map.has(k)) map.set(k, { from, to, count: 0 });
+      map.get(k).count++;
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }
+  async function applyTaxonomy(channels, onProgress) {
+    let n = 0;
+    const CH = 2000;
+    for (let i = 0; i < channels.length; i += CH) {
+      const end = Math.min(channels.length, i + CH);
+      for (let j = i; j < end; j++) {
+        const c = channels[j];
+        const label = catOf(c).label;
+        if (c.group !== label) {
+          if (c.groupOriginal === undefined) c.groupOriginal = c.group;
+          c.group = label;
+          c._cat = undefined; c._q = undefined;
+          n++;
+        }
+      }
+      if (onProgress) onProgress({ done: end, total: channels.length });
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    A().save();
+    return n;
+  }
+  async function restoreOriginalGroups(channels, onProgress) {
+    let n = 0;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i];
+      if (c.groupOriginal !== undefined) { c.group = c.groupOriginal; c.groupOriginal = undefined; c._cat = undefined; c._q = undefined; n++; }
+      if (i % 5000 === 0 && onProgress) { onProgress({ done: i, total: channels.length }); await new Promise((r) => setTimeout(r, 0)); }
+    }
+    A().save();
+    return n;
+  }
+
+  // ======================= METADADOS =======================
+  const COUNTRY = { br: ['Brasil', 'pt-BR'], pt: ['Portugal', 'pt'], us: ['Estados Unidos', 'en'], gb: ['Reino Unido', 'en'], uk: ['Reino Unido', 'en'], es: ['Espanha', 'es'], mx: ['México', 'es'], ar: ['Argentina', 'es'], cl: ['Chile', 'es'], co: ['Colômbia', 'es'], pe: ['Peru', 'es'], fr: ['França', 'fr'], de: ['Alemanha', 'de'], it: ['Itália', 'it'], ca: ['Canadá', 'en'], au: ['Austrália', 'en'], jp: ['Japão', 'ja'], kr: ['Coreia do Sul', 'ko'], cn: ['China', 'zh'], in: ['Índia', 'hi'], ru: ['Rússia', 'ru'], py: ['Paraguai', 'es'], uy: ['Uruguai', 'es'], bo: ['Bolívia', 'es'], ve: ['Venezuela', 'es'], ec: ['Equador', 'es'], nl: ['Países Baixos', 'nl'], be: ['Bélgica', 'fr'], ch: ['Suíça', 'de'], at: ['Áustria', 'de'], se: ['Suécia', 'sv'], no: ['Noruega', 'no'], dk: ['Dinamarca', 'da'], fi: ['Finlândia', 'fi'], pl: ['Polônia', 'pl'], tr: ['Turquia', 'tr'], gr: ['Grécia', 'el'], za: ['África do Sul', 'en'], ng: ['Nigéria', 'en'], eg: ['Egito', 'ar'], ma: ['Marrocos', 'ar'], il: ['Israel', 'he'], sa: ['Arábia Saudita', 'ar'], ae: ['Emirados Árabes', 'ar'], id: ['Indonésia', 'id'], ph: ['Filipinas', 'en'], th: ['Tailândia', 'th'], vn: ['Vietnã', 'vi'], ie: ['Irlanda', 'en'], cz: ['Chéquia', 'cs'], hu: ['Hungria', 'hu'], ro: ['Romênia', 'ro'], ua: ['Ucrânia', 'uk'], nz: ['Nova Zelândia', 'en'] };
+  function inferQuality(ch) {
+    const t = (ch.name || '') + ' ' + (ch.group || '') + ' ' + (ch.url || '');
+    if (/(\b4k\b|\buhd\b|2160p?|3840)/i.test(t)) return { q: '4K', cls: 'badge-amber' };
+    if (/(\bfhd\b|1080[pi]?|full ?hd)/i.test(t)) return { q: 'FHD', cls: 'badge-purple' };
+    if (/(\bhd\b|720p?|1280)/i.test(t)) return { q: 'HD', cls: 'badge-blue' };
+    if (/(\bsd\b|480p?|360p?|576p?)/i.test(t)) return { q: 'SD', cls: 'badge-gray' };
+    return null;
+  }
+  function inferCountry(ch) {
+    const tid = String(ch.tvgId || '');
+    const m = /\.([a-z]{2})(?:@|$)/i.exec(tid) || /\.([a-z]{2})$/i.exec(tid);
+    if (m && COUNTRY[m[1].toLowerCase()]) return { code: m[1].toLowerCase(), name: COUNTRY[m[1].toLowerCase()][0], lang: COUNTRY[m[1].toLowerCase()][1] };
+    const nm = /\(([A-Za-z]{2})\)\s*$/.exec(ch.name || '');
+    if (nm && COUNTRY[nm[1].toLowerCase()]) return { code: nm[1].toLowerCase(), name: COUNTRY[nm[1].toLowerCase()][0], lang: COUNTRY[nm[1].toLowerCase()][1] };
+    const g = String(ch.group || '');
+    const gm = /\(([A-Za-z]{2})\)|\b(BR|PT|US|UK|ES|MX|AR)\b/.exec(g);
+    if (gm) { const c = (gm[1] || gm[2]).toLowerCase(); if (COUNTRY[c]) return { code: c, name: COUNTRY[c][0], lang: COUNTRY[c][1] }; }
+    return null;
+  }
+  function inferYear(ch) {
+    const m = /\((\d{4})\)/.exec(ch.name || '');
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function inferDuration(ch) {
+    const t = ch.name || '';
+    let m = /(\d{1,2})\s*h\s*(\d{1,2})\s*(?:min)?/i.exec(t);
+    if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    m = /(\d{2,3})\s*(?:min|m)\b/i.exec(t);
+    if (m) return parseInt(m[1], 10);
+    return null;
+  }
+  function metaFor(ch) {
+    if (!ch) return {};
+    if (ch._meta) return ch._meta;
+    const quality = inferQuality(ch);
+    const country = inferCountry(ch);
+    const year = inferYear(ch);
+    const duration = inferDuration(ch);
+    const cat = catOf(ch);
+    const m = { quality, country, year, duration, cat: cat.cat, sub: cat.sub, label: cat.label, genre: cat.cat === 'Filmes' || cat.cat === 'Séries' ? cat.sub : (cat.cat === 'Esportes' ? 'Esportes' : cat.cat === 'Notícias' ? 'Notícias' : null) };
+    try { Object.defineProperty(ch, '_meta', { value: m, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return m;
+  }
+  function metaBadgesHtml(ch) {
+    const m = metaFor(ch);
+    const out = [];
+    if (m.quality) out.push(`<span class="badge ${m.quality.cls}" title="Qualidade inferida">${m.quality.q}</span>`);
+    if (m.country) out.push(`<span class="badge badge-gray" title="País/idioma">${esc(m.country.name)}${m.country.lang ? ' · ' + esc(m.country.lang) : ''}</span>`);
+    if (m.year) out.push(`<span class="badge badge-gray">${m.year}</span>`);
+    if (m.duration) out.push(`<span class="badge badge-gray">${m.duration} min</span>`);
+    if (m.cat) out.push(`<span class="badge badge-purple">${esc(m.label)}</span>`);
+    if (ch.tvgId) out.push(`<span class="badge badge-gray" title="tvg-id">${esc(ch.tvgId)}</span>`);
+    return out.join(' ');
+  }
+
+  // ======================= EPG =======================
+  const E = { meta: null, map: new Map(), names: new Map(), loading: false, updatedAt: 0, timer: null };
+
+  function parseXmltvDate(s) {
+    const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?/.exec(String(s || '').trim());
+    if (!m) { const d = Date.parse(s); return isNaN(d) ? 0 : d; }
+    const [_, y, mo, d, h, mi, se, tz] = m;
+    let ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0));
+    if (tz) { const sign = tz[0] === '-' ? -1 : 1; const hh = +tz.slice(1, 3), mm = +tz.slice(3, 5); ms -= sign * (hh * 60 + mm) * 60000; }
+    return ms;
+  }
+  function unescapeXml(s) { return String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').trim(); }
+  function parseXmltv(text) {
+    const str = String(text || '');
+    const channels = {};
+    const chRe = /<channel\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/channel>/gi;
+    let m;
+    while ((m = chRe.exec(str))) {
+      const names = [];
+      const dnRe = /<display-name[^>]*>([\s\S]*?)<\/display-name>/gi;
+      let d;
+      while ((d = dnRe.exec(m[2]))) names.push(unescapeXml(d[1].replace(/<[^>]+>/g, '')));
+      channels[m[1]] = names;
+    }
+    const progs = new Map();
+    const pRe = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
+    while ((m = pRe.exec(str))) {
+      const attrs = m[1], body = m[2];
+      const getA = (n) => { const r = new RegExp('\\b' + n + '="([^"]*)"', 'i').exec(attrs); return r ? r[1] : ''; };
+      const channel = getA('channel'); const start = parseXmltvDate(getA('start')); const stop = parseXmltvDate(getA('stop'));
+      if (!channel || !start || !stop || stop <= start) continue;
+      const getT = (tag) => { const r = new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)<\\/' + tag + '>', 'i').exec(body); return r ? unescapeXml(r[1].replace(/<[^>]+>/g, ' ')) : ''; };
+      const title = getT('title') || 'Sem título';
+      const desc = getT('desc') || getT('sub-title') || '';
+      const cat = getT('category') || '';
+      let icon = ''; const ic = /<icon\b[^>]*\bsrc="([^"]+)"/i.exec(body); if (ic) icon = ic[1];
+      const epm = /<episode-num[^>]*system="(?:xmltv_ns|onscreen)"[^>]*>([\s\S]*?)<\/episode-num>/i.exec(body);
+      let ep = ''; if (epm) { const raw = epm[1].replace(/<[^>]+>/g, '').trim(); const p = raw.split(/[.\/]/).map((x) => parseInt(x, 10)); if (raw.includes('/')) ep = raw; else if (p.length >= 2) ep = `T${(isNaN(p[0]) ? 0 : p[0]) + 1} E${(isNaN(p[1]) ? 0 : p[1]) + 1}`; else ep = raw; }
+      if (!progs.has(channel)) progs.set(channel, []);
+      progs.get(channel).push([start, stop, title.slice(0, 160), desc.slice(0, 400), cat.slice(0, 60), icon.slice(0, 300), ep.slice(0, 20)]);
+    }
+    for (const arr of progs.values()) { arr.sort((a, b) => a[0] - b[0]); if (arr.length > 600) arr.length = 600; }
+    return { channels, programmes: progs };
+  }
+  function parseXtreamDate(s) {
+    if (!s) return 0;
+    const d = new Date(String(s).replace(' ', 'T'));
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+  function xtreamStreamId(url) {
+    const m = /\/live\/[^/]+\/[^/]+\/(\d+)(?:\.\w+)?(?:\?|$)/i.exec(String(url || ''));
+    if (m) return m[1];
+    const m2 = /\/live\/[^/]+\/[^/]+\/(\d+)\.(?:ts|m3u8)/i.exec(String(url || ''));
+    return m2 ? m2[1] : null;
+  }
+  function resolveKey(ch) {
+    const tid = String(ch.tvgId || '').trim();
+    if (tid && E.map.has(tid)) return tid;
+    const tn = norm(ch.tvgId || ''); if (tn && E.map.has(tn)) return tn;
+    const nn = norm(ch.name); if (E.names.has(nn)) return E.names.get(nn);
+    const tnm = norm(ch.tvgName || ''); if (tnm && E.names.has(tnm)) return E.names.get(tnm);
+    return null;
+  }
+  function progFor(ch, at) {
+    const key = resolveKey(ch);
+    if (!key) return null;
+    const arr = E.map.get(key);
+    if (!arr || !arr.length) return null;
+    at = at || Date.now();
+    let now = null, next = null;
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      if (p[0] <= at && p[1] > at) { now = p; next = arr[i + 1] || null; break; }
+      if (p[0] > at) { next = p; break; }
+    }
+    return { key, now, next, count: arr.length };
+  }
+  function fmtHM(ms) { try { return new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
+
+  async function epgPutMany(entries, onProgress) {
+    const A1 = A();
+    const keys = Object.keys(entries);
+    for (let i = 0; i < keys.length; i += 200) {
+      const batch = keys.slice(i, i + 200);
+      await new Promise((res, rej) => {
+        A1.openIdb().then((d) => {
+          if (!d) return rej(new Error('IndexedDB indisponível'));
+          let tx;
+          try { tx = d.transaction('epg', 'readwrite'); } catch (e) { return rej(e); }
+          const st = tx.objectStore('epg');
+          for (const k of batch) st.put({ n: entries[k].n || k, p: entries[k].p || entries[k] }, k);
+          tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort'));
+        }).catch(rej);
+      });
+      if (onProgress) onProgress({ done: Math.min(keys.length, i + 200), total: keys.length });
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  async function saveEpgMeta(meta) {
+    const A1 = A();
+    try { await A1.idbSet('epgmeta', meta); } catch (_) {}
+    try { localStorage.setItem('iptv-epg-meta-v1', JSON.stringify(meta)); } catch (_) {}
+    E.meta = meta; E.updatedAt = meta.updatedAt || Date.now();
+  }
+  async function loadEpg() {
+    const A1 = A();
+    E.map = new Map(); E.names = new Map();
+    let meta = null;
+    try { meta = await A1.idbGet('epgmeta'); } catch (_) {}
+    if (!meta) { try { meta = JSON.parse(localStorage.getItem('iptv-epg-meta-v1') || 'null'); } catch (_) {} }
+    E.meta = meta || null; E.updatedAt = meta ? (meta.updatedAt || 0) : 0;
+    try {
+      const all = await new Promise((res, rej) => {
+        A1.openIdb().then((d) => {
+          if (!d) return res([]);
+          let tx; try { tx = d.transaction('epg', 'readonly'); } catch (e) { return rej(e); }
+          const st = tx.objectStore('epg'); const out = [];
+          const rq = st.openCursor();
+          rq.onsuccess = () => { const c = rq.result; if (c) { out.push([c.key, c.value]); c.continue(); } else res(out); };
+          rq.onerror = () => rej(rq.error);
+        }).catch(rej);
+      });
+      for (const [k, v] of all) {
+        if (!v) continue;
+        E.map.set(k, v.p || []);
+        if (v.n) E.names.set(norm(v.n), k);
+      }
+    } catch (_) {}
+    refreshPlayerEpg();
+    return E.meta;
+  }
+  function storeFromXmltv(parsed) {
+    const entries = {};
+    const nameByKey = {};
+    for (const [cid, names] of Object.entries(parsed.channels || {})) {
+      nameByKey[cid] = names && names[0] ? names[0] : cid;
+      for (const n of names || []) E.names.set(norm(n), cid);
+      E.names.set(norm(cid), cid);
+    }
+    for (const [cid, progs] of parsed.programmes) {
+      entries[cid] = { n: nameByKey[cid] || cid, p: progs };
+    }
+    return entries;
+  }
+  async function importXmltvText(text, source, onProgress) {
+    const parsed = parseXmltv(text);
+    const entries = storeFromXmltv(parsed);
+    const keys = Object.keys(entries);
+    if (!keys.length) throw new Error('Nenhum programa encontrado no XMLTV (verifique o arquivo).');
+    // limpa EPG anterior (mapa em memória + store) para não misturar fontes
+    try { await new Promise((res) => { A().openIdb().then((d) => { if (!d) return res(); const tx = d.transaction('epg', 'readwrite'); tx.objectStore('epg').clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); }).catch(() => res()); }); } catch (_) {}
+    E.map = new Map(); E.names = new Map();
+    for (const [k, v] of Object.entries(entries)) { E.map.set(k, v.p); E.names.set(norm(v.n), k); E.names.set(norm(k), k); }
+    await epgPutMany(entries, onProgress);
+    const meta = { source: source || 'XMLTV', updatedAt: Date.now(), channels: keys.length, programmes: keys.reduce((n, k) => n + entries[k].p.length, 0), kind: 'xmltv' };
+    await saveEpgMeta(meta);
+    refreshPlayerEpg();
+    return meta;
+  }
+  async function fetchXmltv(url, onProgress) {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 60000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ao baixar XMLTV');
+      const isGz = /\.gz(\?|$)/i.test(url);
+      let text;
+      if (isGz) {
+        if (typeof DecompressionStream !== 'function') throw new Error('Arquivo .gz requer navegador com DecompressionStream — descompacte e envie o .xml.');
+        const buf = await res.arrayBuffer();
+        const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+        text = await new Response(stream).text();
+      } else text = await res.text();
+      return await importXmltvText(text, url, onProgress);
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('Tempo esgotado ao baixar o EPG.');
+      if (e instanceof TypeError) throw new Error('Não foi possível acessar a URL do EPG (CORS/rede). Baixe o arquivo XMLTV e envie pelo botão de upload.');
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+  async function importXtreamEpg(xtreamUrl, opts = {}) {
+    const P = window.IPTVParsers;
+    const info = P.parseXtreamUrl(xtreamUrl);
+    if (!info) throw new Error('URL Xtream inválida.');
+    const A1 = A();
+    // canais desta fonte (ou todos) com stream id
+    const targets = [];
+    for (const c of A1.db.channels) {
+      const sid = xtreamStreamId(c.url);
+      if (sid) targets.push({ c, sid });
+    }
+    if (!targets.length) throw new Error('Nenhum canal com stream id Xtream (/live/user/pass/ID) encontrado.');
+    const bySid = new Map();
+    for (const t of targets) { if (!bySid.has(t.sid)) bySid.set(t.sid, []); bySid.get(t.sid).push(t.c); }
+    const sids = Array.from(bySid.keys());
+    const api = `${info.origin}/player_api.php?username=${encodeURIComponent(info.username)}&password=${encodeURIComponent(info.password)}`;
+    let done = 0, totalProgs = 0; const entries = {}; const conc = 6;
+    const timeoutMs = opts.timeoutMs || 15000;
+    const worker = async () => {
+      while (true) {
+        const i = idx++;
+        if (i >= sids.length) return;
+        const sid = sids[i];
+        const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(`${api}&action=get_simple_data_table&stream_id=${encodeURIComponent(sid)}`, { signal: ctrl.signal, cache: 'no-store' });
+          if (res.ok) {
+            const j = await res.json();
+            const list = (j && j.epg_listings) || [];
+            const progs = [];
+            for (const p of list) {
+              let title = p.title || ''; try { if (p.base64 === 1 || p.base64 === '1') title = decodeURIComponent(escape(atob(title))); } catch (_) {}
+              let desc = p.description || ''; try { if (p.base64 === 1 || p.base64 === '1') desc = decodeURIComponent(escape(atob(desc))); } catch (_) {}
+              const start = parseXtreamDate(p.start_timestamp ? new Date(p.start_timestamp * 1000) : p.start); const stop = parseXtreamDate(p.stop_timestamp ? new Date(p.stop_timestamp * 1000) : p.stop);
+              if (!start || !stop || stop <= start) continue;
+              progs.push([start, stop, String(title).slice(0, 160), String(desc).slice(0, 400), '', p.channel_icon || '', '']);
+            }
+            progs.sort((a, b) => a[0] - b[0]);
+            if (progs.length) {
+              for (const c of bySid.get(sid)) {
+                const key = (c.tvgId && String(c.tvgId).trim()) || ('x' + sid);
+                entries[key] = { n: c.name, p: progs };
+                E.map.set(key, progs); E.names.set(norm(c.name), key);
+                totalProgs += progs.length;
+              }
+            }
+          }
+        } catch (_) {} finally { clearTimeout(tm); }
+        done++;
+        if (opts.onProgress) opts.onProgress({ done, total: sids.length });
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    };
+    let idx = 0;
+    const workers = []; for (let k = 0; k < Math.min(conc, sids.length); k++) workers.push(worker());
+    await Promise.all(workers);
+    const keys = Object.keys(entries);
+    if (!keys.length) throw new Error('O servidor Xtream não retornou programação (verifique se o EPG está habilitado no servidor).');
+    try { await new Promise((res) => { A1.openIdb().then((d) => { if (!d) return res(); const tx = d.transaction('epg', 'readwrite'); tx.objectStore('epg').clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); }).catch(() => res()); }); } catch (_) {}
+    await epgPutMany(entries, opts.onProgress);
+    const meta = { source: 'Xtream · ' + info.origin, updatedAt: Date.now(), channels: keys.length, programmes: totalProgs, kind: 'xtream' };
+    await saveEpgMeta(meta);
+    refreshPlayerEpg();
+    return meta;
+  }
+  function epgStatus() {
+    const meta = E.meta;
+    let channelsWith = 0;
+    if (E.map.size) {
+      const seen = new Set();
+      for (const c of A().db.channels) { const k = resolveKey(c); if (k) seen.add(k); }
+      channelsWith = seen.size;
+    }
+    return { meta, updatedAt: meta ? meta.updatedAt : null, channelsWithEpg: channelsWith, channelsInGuide: E.map.size, programmes: meta ? meta.programmes : 0 };
+  }
+
+  // ======================= UI: Player EPG =======================
+  function updateNowPlayingEpg() {
+    const ch = window.IPTVPlayer && window.IPTVPlayer._state ? A().getChannel(window.IPTVPlayer._state.currentId) : null;
+    const nowEl = $('#pvEpgNow'), nextEl = $('#pvEpgNext'), barEl = $('#pvEpgBar');
+    if (!nowEl) return;
+    if (!ch || !E.map.size) { nowEl.textContent = E.map.size ? 'EPG: sem programação para este canal' : 'EPG não carregado'; if (nextEl) nextEl.textContent = ''; if (barEl) barEl.style.width = '0%'; return; }
+    const r = progFor(ch);
+    if (!r || (!r.now && !r.next)) { nowEl.textContent = 'EPG: sem programação para este canal'; if (nextEl) nextEl.textContent = ''; if (barEl) barEl.style.width = '0%'; return; }
+    const at = Date.now();
+    if (r.now) {
+      const pct = Math.max(0, Math.min(100, Math.round((at - r.now[0]) / (r.now[1] - r.now[0]) * 100)));
+      nowEl.innerHTML = `<strong>Agora:</strong> ${esc(r.now[2])} <span class="muted">(${fmtHM(r.now[0])}–${fmtHM(r.now[1])})</span>`;
+      if (barEl) barEl.style.width = pct + '%';
+    } else { nowEl.textContent = 'Agora: —'; if (barEl) barEl.style.width = '0%'; }
+    if (nextEl) nextEl.textContent = r.next ? `A seguir: ${r.next[2]} às ${fmtHM(r.next[0])}` : 'Sem próximo programa';
+  }
+  function refreshPlayerEpg() { try { updateNowPlayingEpg(); } catch (_) {} }
+  function startEpgTicker() {
+    if (E.timer) clearInterval(E.timer);
+    E.timer = setInterval(() => { try { updateNowPlayingEpg(); const p = $('#pvGroups'); if (p && window.IPTVPlayer && window.IPTVPlayer._state.mounted) window.IPTVPlayer.renderSide && window.IPTVPlayer.renderSide(true); } catch (_) {} }, 30000);
+  }
+  function openGuide() {
+    const channels = A().db.channels.filter((c) => c.type !== 'adult' && resolveKey(c));
+    const at = Date.now();
+    const rows = channels.slice(0, 400).map((c) => {
+      const r = progFor(c, at);
+      if (!r) return '';
+      const pct = r.now ? Math.max(0, Math.min(100, Math.round((at - r.now[0]) / (r.now[1] - r.now[0]) * 100))) : 0;
+      return `<div class="epg-row" data-epg-ch="${esc(c.id)}">
+        <div class="epg-ch"><strong>${esc(c.name)}</strong><span class="small muted">${esc(c.group || '')}</span></div>
+        <div class="epg-prog"><div class="epg-now">${r.now ? esc(r.now[2]) : '—'} <span class="muted small">${r.now ? fmtHM(r.now[0]) + '–' + fmtHM(r.now[1]) : ''}</span></div>
+          <div class="epg-bar"><i style="width:${pct}%"></i></div>
+          <div class="small muted">${r.next ? 'A seguir: ' + esc(r.next[2]) + ' às ' + fmtHM(r.next[0]) : ''}</div></div>
+        <button class="btn btn-sm btn-primary" data-epg-play="${esc(c.id)}">▶</button>
+      </div>`;
+    }).filter(Boolean).join('');
+    A().openModal({
+      title: 'Guia EPG — agora e a seguir',
+      wide: true,
+      body: `<div class="stack" style="gap:10px">
+        <div class="row-between"><div class="small muted">${E.meta ? `EPG de ${esc(E.meta.source || '')} · atualizado ${new Date(E.meta.updatedAt).toLocaleString('pt-BR')} · ${fmtNum(E.meta.channels || 0)} canais · ${fmtNum(E.meta.programmes || 0)} programas` : 'Nenhum EPG carregado.'}</div><button class="btn btn-sm" id="epgGuideRefresh">Atualizar EPG</button></div>
+        <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" id="epgGuideSearch" placeholder="Buscar canal no guia..." autocomplete="off"></div>
+        <div class="epg-list" id="epgGuideList">${rows || '<div class="empty small">Nenhum canal com EPG. Importe XMLTV ou Xtream em Configurações → Guia EPG (XMLTV / Xtream).</div>'}</div>
+      </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+      onMount(root, close) {
+        root.querySelector('#epgGuideRefresh').onclick = () => { close(); openEpgImportModal(); };
+        const inp = root.querySelector('#epgGuideSearch');
+        inp.oninput = () => { const q = norm(inp.value); root.querySelectorAll('.epg-row').forEach((r) => { r.style.display = !q || norm(r.textContent).includes(q) ? '' : 'none'; }); };
+        root.querySelectorAll('[data-epg-play]').forEach((b) => b.onclick = () => { close(); if (window.IPTVPlayer) window.IPTVPlayer.openChannel(b.dataset.epgPlay); });
+      },
+    });
+  }
+  function openEpgImportModal() {
+    const st = epgStatus();
+    A().openModal({
+      title: 'Guia EPG (XMLTV / Xtream)',
+      wide: true,
+      body: `<div class="stack" style="gap:12px">
+        <div class="small muted">Importe um arquivo <strong>XMLTV</strong> (.xml ou .xml.gz) ou a URL do EPG (XMLTV ou Xtream <span class="mono">get.php</span>/<span class="mono">player_api.php</span>). O EPG é guardado no navegador (IndexedDB) e associado aos canais por <span class="mono">tvg-id</span>, nome ou <span class="mono">tvg-name</span>.</div>
+        <div class="row"><input type="file" id="epgFile" accept=".xml,.xmltv,.gz,text/xml,application/xml" class="input" style="flex:1"><button class="btn btn-primary" id="epgUploadBtn">Importar arquivo</button></div>
+        <div class="row"><input class="input" id="epgUrl" style="flex:1" placeholder="https://exemplo.com/epg.xml  ou  http://host/get.php?username=...&password=..." ><button class="btn" id="epgUrlBtn">Atualizar EPG pela URL</button></div>
+        <div class="notice blue small" id="epgStatusBox">${st.meta ? `Última atualização: ${new Date(st.meta.updatedAt).toLocaleString('pt-BR')} · fonte: ${esc(st.meta.source || '')} · ${fmtNum(st.meta.channels || 0)} canais no guia · ${fmtNum(st.meta.programmes || 0)} programas · ${fmtNum(st.channelsWithEpg)} canais da sua lista com EPG.` : 'Nenhum EPG carregado ainda.'}</div>
+        <div id="epgProgress" class="hidden"><div class="row-between mb-8"><strong id="epgPhase">Importando EPG...</strong><span class="small muted" id="epgCount"></span></div><div class="progress"><div class="progress-bar" id="epgBar"></div></div></div>
+      </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+      onMount(root, close) {
+        const prog = (info) => { const p = root.querySelector('#epgProgress'); if (p) p.classList.remove('hidden'); const c = root.querySelector('#epgCount'); if (c && info) c.textContent = `${fmtNum(info.done || 0)} de ${fmtNum(info.total || 0)}`; const b = root.querySelector('#epgBar'); if (b && info && info.total) b.style.width = Math.round(info.done / info.total * 100) + '%'; };
+        const phase = (t) => { const p = root.querySelector('#epgPhase'); if (p) p.textContent = t; };
+        root.querySelector('#epgUploadBtn').onclick = async () => {
+          const f = root.querySelector('#epgFile').files[0];
+          if (!f) { A().toast('Escolha um arquivo XMLTV primeiro.', 'err'); return; }
+          phase('Lendo XMLTV...');
+          try {
+            let text;
+            if (/\.gz$/i.test(f.name) || f.type === 'application/gzip') {
+              if (typeof DecompressionStream !== 'function') throw new Error('Descompacte o .gz e envie o .xml (navegador sem DecompressionStream).');
+              const stream = f.stream().pipeThrough(new DecompressionStream('gzip'));
+              text = await new Response(stream).text();
+            } else text = await f.text();
+            const meta = await importXmltvText(text, 'arquivo ' + f.name, prog);
+            A().toast(`EPG importado: ${fmtNum(meta.channels)} canais, ${fmtNum(meta.programmes)} programas.`, 'ok', 4500);
+            close(); refreshEpgCard();
+          } catch (e) { A().toast('Falha ao importar EPG: ' + (e.message || e), 'err', 6000); }
+        };
+        root.querySelector('#epgUrlBtn').onclick = async () => {
+          const url = root.querySelector('#epgUrl').value.trim();
+          if (!url) { A().toast('Informe a URL do EPG.', 'err'); return; }
+          phase('Baixando EPG...');
+          try {
+            const isXt = !!window.IPTVParsers.parseXtreamUrl(url);
+            const meta = isXt ? await importXtreamEpg(url, { onProgress: prog }) : await fetchXmltv(url, prog);
+            A().toast(`EPG atualizado: ${fmtNum(meta.channels)} canais, ${fmtNum(meta.programmes)} programas.`, 'ok', 4500);
+            close(); refreshEpgCard();
+          } catch (e) { A().toast('Falha ao atualizar EPG: ' + (e.message || e), 'err', 6500); }
+        };
+      },
+    });
+  }
+  function epgCardHtml() {
+    const st = epgStatus();
+    return `<div class="card" id="epgCard">
+      <h3 class="card-title">📺 Guia EPG (XMLTV / Xtream)</h3>
+      <div class="small muted mb-12">Importe um arquivo XMLTV (.xml/.xml.gz) ou a URL do EPG (XMLTV ou Xtream). O guia mostra <strong>Agora / A seguir</strong> no Player, na lista de canais e no guia completo.</div>
+      <div class="row">
+        <button class="btn btn-primary" id="epgOpenImport">Importar / atualizar EPG</button>
+        <button class="btn" id="epgOpenGuide">Abrir guia (agora e a seguir)</button>
+      </div>
+      <div class="small muted mt-12" id="epgCardStatus">${st.meta ? `Última atualização: ${new Date(st.meta.updatedAt).toLocaleString('pt-BR')} · fonte: ${esc(st.meta.source || '')} · ${fmtNum(st.meta.channels || 0)} canais · ${fmtNum(st.meta.programmes || 0)} programas · ${fmtNum(st.channelsWithEpg)} canais da lista com EPG.` : 'Nenhum EPG carregado ainda.'}</div>
+    </div>`;
+  }
+  function refreshEpgCard() { const el = $('#epgCard'); if (!el) return; const tmp = document.createElement('div'); tmp.innerHTML = epgCardHtml(); el.replaceWith(tmp.firstElementChild); bindEpgCard(); }
+  function bindEpgCard() {
+    const a = $('#epgOpenImport'); if (a) a.onclick = openEpgImportModal;
+    const b = $('#epgOpenGuide'); if (b) b.onclick = openGuide;
+  }
+  function appendToConfig(view) {
+    const stack = view.querySelector('.stack'); if (!stack || $('#epgCard', view)) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = epgCardHtml();
+    const card = tmp.firstElementChild;
+    const cloud = $('#cloudCard', view);
+    if (cloud) cloud.parentNode.insertBefore(card, cloud.nextSibling); else stack.appendChild(card);
+    bindEpgCard();
+    const taxTmp = document.createElement('div'); taxTmp.innerHTML = taxCardHtml();
+    const taxCard = taxTmp.firstElementChild;
+    card.parentNode.insertBefore(taxCard, card.nextSibling);
+    bindTaxCard(view);
+  }
+
+  // ======================= UI: Taxonomia =======================
+  function taxCardHtml() {
+    const counts = categoryCounts(A().db.channels.filter((c) => c.type !== 'adult'));
+    return `<div class="card" id="taxCard">
+      <h3 class="card-title">🏷️ Taxonomia / categorias</h3>
+      <div class="small muted mb-12">Normaliza grupos bagunçados (“Filmes | Ação”, “FILMES AÇÃO”, “Ação”…) em categorias canônicas com subcategorias. Os nomes originais ficam guardados (podem ser restaurados).</div>
+      <div class="pill-row mb-12">${counts.map((c) => `<span class="badge badge-purple">${esc(c.cat)}: ${fmtNum(c.count)}</span>`).join('')}</div>
+      <div class="row">
+        <button class="btn btn-primary" id="taxPreviewBtn">Revisar e aplicar normalização</button>
+        <button class="btn" id="taxRestoreBtn">Restaurar grupos originais</button>
+      </div>
+    </div>`;
+  }
+  function bindTaxCard() {
+    const p = $('#taxPreviewBtn'); if (p) p.onclick = openTaxModal;
+    const r = $('#taxRestoreBtn'); if (r) r.onclick = async () => {
+      if (!await A().confirmDialog('Restaurar os nomes originais dos grupos em todos os canais?', { confirmText: 'Restaurar', danger: false })) return;
+      const n = await restoreOriginalGroups(A().db.channels);
+      A().toast(`${fmtNum(n)} canais restaurados.`, 'ok'); A().refreshBadges();
+      if (A().state.route === 'canais') A().navigate('canais');
+    };
+  }
+  function openTaxModal() {
+    const chans = A().db.channels.filter((c) => c.type !== 'adult');
+    const prev = mappingPreview(chans);
+    const rows = prev.slice(0, 300).map((m) => `<tr><td>${esc(m.from)}</td><td><span class="badge badge-green">${esc(m.to)}</span></td><td>${fmtNum(m.count)}</td></tr>`).join('');
+    A().openModal({
+      title: 'Normalizar categorias (revisão)',
+      wide: true,
+      body: `<div class="stack" style="gap:10px">
+        <div class="small muted">${fmtNum(prev.length)} grupos distintos serão mapeados para categorias canônicas. Revise antes de aplicar — nada é alterado até você confirmar.</div>
+        <div class="ai-review" style="max-height:340px;overflow:auto"><table><thead><tr><th>Grupo atual</th><th>Categoria canônica</th><th>Canais</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="progress"><div class="progress-bar" id="taxBar" style="width:0%"></div></div>
+      </div>`,
+      footer: `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" id="taxApply">Aplicar em ${fmtNum(chans.length)} canais</button>`,
+      onMount(root, close) {
+        root.querySelector('#taxApply').onclick = async () => {
+          const btn = root.querySelector('#taxApply'); btn.disabled = true;
+          const n = await applyTaxonomy(chans, (info) => { const b = root.querySelector('#taxBar'); if (b) b.style.width = Math.round(info.done / info.total * 100) + '%'; });
+          A().toast(`${fmtNum(n)} canais normalizados.`, 'ok'); close(); A().refreshBadges();
+          if (A().state.route === 'canais') A().navigate('canais'); else if (A().state.route === 'home' && window.IPTVHome) window.IPTVHome.render($('#view'));
+        };
+      },
+    });
+  }
+
+  // ======================= Boot =======================
+  async function boot() {
+    try { await window.__IPTV_READY__; } catch (_) {}
+    await loadEpg().catch(() => {});
+    startEpgTicker();
+  }
+  window.IPTVEpg = {
+    parseXmltv, parseXmltvDate, parseXtreamDate, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
+    updateNowPlayingEpg, openGuide, openEpgImportModal, appendToConfig, refreshEpgCard, xtreamStreamId,
+    taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups },
+    meta: { inferQuality, inferCountry, inferYear, inferDuration, metaFor, metaBadgesHtml, COUNTRY },
+    _state: E,
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 
 </script>

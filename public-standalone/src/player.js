@@ -32,6 +32,7 @@
 
   const S = {
     mounted: false,
+    cat: '', metrics: null, metricsBound: false, metricsTimer: null, reconnect: 0, qualityManual: -1, rvfcId: null, lastQ: null,
     currentId: null,
     hls: null,
     token: 0,
@@ -127,7 +128,7 @@
     const p = playerSettings();
     const q = A1.normText(S.search.trim());
     const base = getViewChannels().channels;
-    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0);
+    const viewKey = (p.activeView && p.activeView.id ? p.activeView.type + ':' + p.activeView.id : 'all') + '|' + A1.version + '|' + base.length + '|' + (p.showAdult ? 1 : 0) + '|' + (S.favOnly ? 1 : 0) + '|' + (S.cat || '');
     let sorted;
     if (S.sortedCache && S.sortedCache.key === viewKey) {
       sorted = S.sortedCache.list;
@@ -138,6 +139,7 @@
         if (!profileAllows(c, p)) continue;
         if (c.type === 'adult' && !p.showAdult) continue;
         if (S.favOnly && !c.favorite) continue;
+        if (S.cat && window.IPTVEpg && window.IPTVEpg.taxonomy && window.IPTVEpg.taxonomy.catOf(c).cat !== S.cat) continue;
         sorted.push(c);
       }
       sorted.sort((a, b) => { const an = A1.nameKey(a), bn = A1.nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
@@ -199,8 +201,18 @@
       ? `<img class="pv-item-logo" src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="pv-item-logo-fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`
       : `<div class="pv-item-logo-fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`;
     return `${logo}
-      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
+      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${epgSub(ch)}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
       <span class="pv-item-fav ${ch.favorite ? 'on' : ''}" data-fav="${esc(ch.id)}" role="button" tabindex="0" title="${ch.favorite ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="Favoritar">${I.star}</span>`;
+  }
+  function populateCatFilter() {
+    const sel = $('#pvCat'); if (!sel || !window.IPTVEpg || !window.IPTVEpg.taxonomy) return;
+    try {
+      const base = getViewChannels().channels;
+      const cs = window.IPTVEpg.taxonomy.categoryCounts(base);
+      const cur = S.cat;
+      sel.innerHTML = `<option value="">Todas categorias</option>` + cs.map((x) => `<option value="${esc(x.cat)}" ${cur === x.cat ? 'selected' : ''}>${esc(x.cat)} (${fmtNum(x.count)})</option>`).join('');
+      sel.value = cur;
+    } catch (_) {}
   }
   function renderSide(keepScroll) {
     const box = $('#pvGroups');
@@ -208,6 +220,7 @@
     const list = getDisplayChannels();
     const cur = getChannel(S.currentId);
     const groups = groupChannels(list);
+    populateCatFilter();
     const countEl = $('#pvCount');
     if (countEl) countEl.textContent = `${fmtNum(list.length)} canais · ${groups.length} grupos`;
     const prevScroll = keepScroll ? box.scrollTop : 0;
@@ -217,7 +230,7 @@
       return;
     }
     const firstGroup = groups[0].name;
-    const curGroup = cur ? cur.group : null;
+    const curGroup = (cur && list.indexOf(cur) !== -1) ? cur.group : null;
     const rows = [];
     for (let gi = 0; gi < groups.length; gi++) {
       const g = groups[gi];
@@ -373,6 +386,9 @@
     A().save();
     try { document.dispatchEvent(new CustomEvent('iptv:playing', { detail: { id: ch.id } })); } catch (_) {}
     updateNowPlaying(ch);
+    refreshEpgAndMeta(ch);
+    resetMetrics();
+    S.reconnect = 0;
     renderSide(true);
     scrollCurrentIntoView();
     stopPlayback();
@@ -406,19 +422,42 @@
         if (Hls && Hls.isSupported()) {
           const hls = new Hls({
             enableWorker: true, lowLatencyMode: false,
+            maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30, maxBufferSize: 60 * 1024 * 1024,
+            startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 1000000, abrBandWidthFactor: 0.9, abrBandWidthUpFactor: 0.7,
+            liveSyncDuration: 3, liveMaxLatencyDuration: 15, liveDurationInfinity: true, maxFragLookUpTolerance: 0.25,
             manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
-            manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 1,
+            manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3,
           });
           S.hls = hls;
+          S.qualityManual = -1;
           hls.loadSource(ch.url);
           hls.attachMedia(v);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             if (token !== S.token) return;
+            S.reconnect = 0;
+            populateQuality(hls);
+            startMetrics();
             if (autoplay) attemptPlay(v);
           });
+          hls.on(Hls.Events.LEVEL_SWITCHED, () => { updateQualityLabel(); });
+          hls.on(Hls.Events.FRAG_LOADED, (_, d) => { try { if (d && d.frag && d.payload && d.stats) S.lastQ = { bytes: d.payload.byteLength || d.stats.total, ms: d.stats.loading && d.stats.loading.end ? d.stats.loading.end - d.stats.loading.start : 0, bw: d.stats.loading && d.stats.loading.first ? d.stats.total / (d.stats.loading.first - d.stats.loading.start) * 8000 : 0 }; } catch (_) {} });
           hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, populateSubtitles);
           hls.on(Hls.Events.ERROR, (_, data) => {
             if (token !== S.token || !data || !data.fatal) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && S.reconnect < 3) {
+              S.reconnect++;
+              setOverlay(`<div class="spinner"></div><div>Reconectando... tentativa ${S.reconnect} de 3</div>`, false);
+              const wait = 800 * Math.pow(2, S.reconnect - 1);
+              setTimeout(() => {
+                if (token !== S.token || S.hls !== hls) return;
+                try { hls.startLoad(); } catch (_) {}
+              }, wait);
+              return;
+            }
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              const alt = A().findAlternatives(ch).find((a) => a.url !== ch.url);
+              if (alt) { try { hls.destroy(); } catch (_) {} if (S.hls === hls) S.hls = null; A().toast('Tentando stream alternativo: ' + alt.name, 'info', 2500); loadChannel(alt, { autoplay: true }); return; }
+            }
             try { hls.destroy(); } catch (_) {}
             if (S.hls === hls) S.hls = null;
             if (v.canPlayType('application/vnd.apple.mpegurl')) {
@@ -877,8 +916,18 @@
                 <video id="pvVideo" playsinline preload="metadata" controlslist="nodownload"></video>
                 <iframe id="pvFrame" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" title="Player incorporado"></iframe>
                 <div class="pv-titlebar">
-                  <div><div class="pv-now-title" id="pvNowTitle">Nenhum canal selecionado</div><div class="pv-now-sub" id="pvNowSub">Escolha um canal na lista ao lado</div></div>
+                  <div><div class="pv-now-title" id="pvNowTitle">Nenhum canal selecionado</div><div class="pv-now-sub" id="pvNowSub">Escolha um canal na lista ao lado</div>
+                  <div class="pv-meta-badges" id="pvMetaBadges"></div></div>
                   <div class="row" style="gap:6px;pointer-events:none"><span class="pv-live-badge hidden" id="pvLiveBadge">● AO VIVO</span><span class="pv-live-badge hidden" id="pvCastBadge" style="background:rgba(37,208,122,.92);box-shadow:0 2px 10px rgba(37,208,122,.45)">📺 TV</span></div>
+                </div>
+                <div class="pv-epg-layer" style="position:absolute;left:0;right:0;top:50px;z-index:3;padding:0 12px;pointer-events:none">
+                  <div class="pv-epg" id="pvEpgBox">
+                    <div class="pv-epg-line" id="pvEpgNow">EPG não carregado</div>
+                    <div class="pv-epg-bar"><i id="pvEpgBar"></i></div>
+                    <div class="pv-epg-next" id="pvEpgNext"></div>
+                    <button class="pv-epg-guide" id="pvEpgGuideBtn" title="Abrir guia EPG (agora e a seguir)">Guia EPG</button>
+                  </div>
+                  <div class="pv-metrics-mini" id="pvMetricsMini"></div>
                 </div>
                 <div class="pv-overlay" id="pvOverlay"></div>
                 <button class="pv-unmute hidden" id="pvUnmute" title="Ativar som">🔇 Sem som — clique para ativar</button>
@@ -904,6 +953,8 @@
                     <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option>
                     <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option>
                   </select>
+                  <select class="select pv-quality hidden" id="pvQuality" title="Qualidade do stream (HLS)" aria-label="Qualidade"></select>
+                  <button class="pv-btn" id="pvDiag" title="Diagnóstico do stream (buffering, bitrate, fps)" aria-label="Diagnóstico">🩺</button>
                   <select class="select pv-subs hidden" id="pvSubs" title="Legendas" aria-label="Legendas"></select>
                   <button class="pv-btn" id="pvLast" title="Canal anterior (zapping)" aria-label="Canal anterior (zapping)">↩</button>
                   <button class="pv-btn" id="pvStats" title="Estatísticas do stream (resolução, buffer, qualidade)" aria-label="Estatísticas">ⓘ</button>
@@ -972,6 +1023,7 @@
             <div class="pv-side-opts">
               <button class="btn btn-sm" id="pvFavOnly" title="Mostrar somente favoritos">${I.star} Favoritos</button>
               <label class="row small" style="gap:4px;cursor:pointer" title="Mostrar canais adultos"><input type="checkbox" class="checkbox" id="pvShowAdult"> Adulto</label>
+              <select class="select pv-cat-select" id="pvCat" title="Filtrar por categoria"><option value="">Todas categorias</option></select>
               <span class="small muted" id="pvCount"></span>
             </div>
             <div class="pv-groups" id="pvGroups"></div>
@@ -1128,6 +1180,9 @@
     $('#pvReload').onclick = () => { const ch = currentChannel(); if (ch) { loadChannel(ch, { autoplay: true }); A1.toast('Recarregando stream...', 'info', 1500); } };
     const lastBtn = $('#pvLast'); if (lastBtn) lastBtn.onclick = () => goPrevChannel();
     const statsBtn = $('#pvStats'); if (statsBtn) statsBtn.onclick = () => toggleStats();
+    const diagBtn = $('#pvDiag'); if (diagBtn) diagBtn.onclick = () => openDiagnostics();
+    { const eb = $('#pvEpgGuideBtn'); if (eb) eb.onclick = (ev) => { ev.stopPropagation(); if (window.IPTVEpg) window.IPTVEpg.openGuide(); }; }
+    { const pc = $('#pvCat'); if (pc) pc.onchange = () => { S.cat = pc.value; renderSide(); }; }
     const docPipBtn = $('#pvDocPip'); if (docPipBtn) docPipBtn.onclick = () => toggleDocPip();
     const extBtn = $('#pvExtend'); if (extBtn) extBtn.onclick = () => openExtendedWindow(currentChannel());
     const extGuide = $('#pvExtendGuide'); if (extGuide) extGuide.onclick = () => openExtendGuide();
@@ -1288,29 +1343,172 @@
     const btn = $('#pvStats'); if (btn) btn.classList.toggle('pv-casting', S.statsOpen);
     if (S.statsOpen) updateStatsPanel();
   }
-  function updateStatsPanel() {
-    const panel = $('#pvStatsPanel'); const v = $('#pvVideo'); const ch = currentChannel();
-    if (!panel || !v) return;
-    const res = (v.videoWidth && v.videoHeight) ? `${v.videoWidth}×${v.videoHeight}` : '—';
-    let buf = 0;
-    try { if (v.buffered && v.buffered.length) buf = Math.max(0, v.buffered.end(v.buffered.length - 1) - v.currentTime); } catch (_) {}
-    let q = null;
-    try { q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; } catch (_) {}
-    let level = '—';
-    if (S.hls && S.hls.levels && S.hls.currentLevel >= 0) {
-      const l = S.hls.levels[S.hls.currentLevel];
-      if (l) level = `${l.height || '?'}p${l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : ''}`;
+  function computeMetrics() {
+    const v = $('#pvVideo'); const ch = currentChannel();
+    const hls = S.hls;
+    const m = { res: '—', bitrateKbps: 0, fps: 0, bufferAhead: 0, latency: null, dropped: 0, totalFrames: 0, level: '—', stalls: 0, bufferMs: 0, live: false, status: 'warn', protocol: '—', quality: '—' };
+    if (!v) return m;
+    if (v.videoWidth && v.videoHeight) m.res = `${v.videoWidth}×${v.videoHeight}`;
+    try { if (v.buffered && v.buffered.length) m.bufferAhead = Math.max(0, v.buffered.end(v.buffered.length - 1) - v.currentTime); } catch (_) {}
+    try { const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; if (q) { m.dropped = q.droppedVideoFrames || 0; m.totalFrames = q.totalVideoFrames || 0; } } catch (_) {}
+    m.fps = Math.round((S.metrics && S.metrics.fps) || 0);
+    if (hls) {
+      m.protocol = 'HLS';
+      if (hls.levels && hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
+        const l = hls.levels[hls.currentLevel];
+        m.level = `${l.height || '?'}p`;
+        m.quality = l.height ? (l.height >= 2160 ? '4K' : l.height >= 1080 ? 'FHD' : l.height >= 720 ? 'HD' : 'SD') : '—';
+        if (l.bitrate) m.bitrateKbps = Math.round(l.bitrate / 1000);
+      }
+      if (S.lastQ && S.lastQ.bw > 0) m.bitrateKbps = Math.round(S.lastQ.bw / 1000);
+      else if (!m.bitrateKbps && hls.bandwidthEstimate) m.bitrateKbps = Math.round(hls.bandwidthEstimate / 1000);
+      if (typeof hls.latency === 'number' && isFinite(hls.latency)) m.latency = hls.latency;
+    } else if (ch && !A().isEmbedUrl(ch.url)) {
+      m.protocol = 'direto';
+      try {
+        const entries = performance.getEntriesByType('resource').filter((e) => ch.url && e.name && (e.name.includes(ch.url.split('?')[0]) || e.name.includes('sample')));
+        const last = entries[entries.length - 1];
+        if (last && last.duration > 0 && last.transferSize > 0) m.bitrateKbps = Math.round((last.transferSize * 8) / last.duration);
+      } catch (_) {}
+      if (ch.type === 'live') m.latency = m.bufferAhead;
     }
+    m.live = !!(ch && (ch.__live || !isFinite(v.duration) || !v.duration));
+    if (S.metrics) {
+      m.stalls = S.metrics.stalls || 0;
+      let buf = S.metrics.bufferMs || 0;
+      if (S.metrics.stallStart) buf += Date.now() - S.metrics.stallStart;
+      m.bufferMs = buf;
+    }
+    if (m.live) {
+      const bad = m.bufferAhead < 1.5 || m.stalls >= 3 || m.dropped > 30;
+      const warn = m.bufferAhead < 4 || m.stalls >= 1 || m.dropped > 5;
+      m.status = bad ? 'bad' : warn ? 'warn' : 'good';
+    } else {
+      const ratio = m.totalFrames ? m.dropped / m.totalFrames : 0;
+      m.status = (m.stalls >= 3 || ratio > 0.05) ? 'bad' : (m.stalls >= 1 || ratio > 0.01) ? 'warn' : 'good';
+    }
+    return m;
+  }
+  function fmtBitrate(kbps) { if (!kbps) return '—'; return kbps >= 1000 ? (kbps / 1000).toFixed(2) + ' Mbps' : Math.round(kbps) + ' kbps'; }
+  function statusWord(s) { return s === 'good' ? 'Bom' : s === 'bad' ? 'Ruim' : 'Atenção'; }
+  function updateStatsPanel() {
+    const panel = $('#pvStatsPanel'); const mini = $('#pvMetricsMini');
+    const m = computeMetrics();
+    if (mini) {
+      const cls = m.status === 'good' ? 'm-good' : m.status === 'bad' ? 'm-bad' : 'm-warn';
+      mini.innerHTML = `<span class="m-pill ${cls}">● ${statusWord(m.status)}</span><span class="m-pill">${esc(m.res)}</span><span class="m-pill">${fmtBitrate(m.bitrateKbps)}</span><span class="m-pill">${m.fps ? m.fps + ' fps' : '— fps'}</span><span class="m-pill">buf ${m.bufferAhead.toFixed(1)}s</span>${m.live && m.latency !== null ? `<span class="m-pill">lat ${m.latency.toFixed(1)}s</span>` : ''}`;
+    }
+    if (!panel || !S.statsOpen) return;
+    const cls = m.status === 'good' ? 'good' : m.status === 'bad' ? 'bad' : 'warn';
     panel.innerHTML = `
-      <div class="row-between mb-8"><strong>Estatísticas</strong><span class="small muted">${esc(ch ? ch.name.slice(0, 28) : '')}</span></div>
-      <div class="st-row"><span>Resolução</span><span>${res}</span></div>
-      <div class="st-row"><span>Qualidade (HLS)</span><span>${esc(level)}</span></div>
-      <div class="st-row"><span>Buffer</span><span>${buf.toFixed(1)} s</span></div>
-      <div class="st-row"><span>Velocidade</span><span>${(v.playbackRate || 1).toFixed(2)}x</span></div>
-      <div class="st-row"><span>Pronto (readyState)</span><span>${v.readyState}/4</span></div>
-      <div class="st-row"><span>Frames perdidos</span><span>${q ? q.droppedVideoFrames + '/' + q.totalVideoFrames : '—'}</span></div>
-      <div class="st-row"><span>Latência estimada</span><span>${S.hls && S.hls.latency ? S.hls.latency.toFixed(1) + ' s' : '—'}</span></div>
-      <div class="st-row"><span>Protocolo</span><span>${A().isHlsUrl(ch ? ch.url : '') ? 'HLS' : A().isEmbedUrl(ch ? ch.url : '') ? 'iframe' : 'direto'}</span></div>`;
+      <div class="row-between mb-8"><strong>Estatísticas ao vivo</strong><span class="st-badge ${cls}">${statusWord(m.status)}</span></div>
+      <div class="st-row"><span>Resolução</span><span>${esc(m.res)}</span></div>
+      <div class="st-row"><span>Qualidade</span><span>${esc(m.quality)} · ${esc(m.level)}</span></div>
+      <div class="st-row"><span>Bitrate estimado</span><span>${fmtBitrate(m.bitrateKbps)}</span></div>
+      <div class="st-row"><span>FPS / refresh</span><span>${m.fps ? m.fps + ' fps' : '—'}</span></div>
+      <div class="st-row"><span>Buffer à frente</span><span>${m.bufferAhead.toFixed(1)} s</span></div>
+      <div class="st-row"><span>Latência ao vivo</span><span>${m.latency !== null ? m.latency.toFixed(1) + ' s' : '—'}</span></div>
+      <div class="st-row"><span>Frames perdidos</span><span>${m.dropped}/${m.totalFrames}</span></div>
+      <div class="st-row"><span>Stalls</span><span>${m.stalls}</span></div>
+      <div class="st-row"><span>Buffering total</span><span>${(m.bufferMs / 1000).toFixed(1)} s</span></div>
+      <div class="st-row"><span>Velocidade</span><span>${(($('#pvVideo') && $('#pvVideo').playbackRate) || 1).toFixed(2)}x</span></div>
+      <div class="st-row"><span>Protocolo</span><span>${esc(m.protocol)}</span></div>
+      <div class="row mt-8"><button class="btn btn-sm" id="pvDiagFromPanel">🩺 Diagnóstico</button></div>`;
+    const d = $('#pvDiagFromPanel'); if (d) d.onclick = openDiagnostics;
+  }
+  function resetMetrics() {
+    S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null };
+    S.lastQ = null;
+    const mini = $('#pvMetricsMini'); if (mini) mini.innerHTML = '';
+  }
+  function startMetrics() {
+    const v = $('#pvVideo'); if (!v) return;
+    if (!S.metrics) resetMetrics();
+    if (!S.metricsBound) {
+      S.metricsBound = true;
+      v.addEventListener('waiting', () => { if (S.metrics && !S.metrics.stallStart) S.metrics.stallStart = Date.now(); });
+      const endStall = () => { if (S.metrics && S.metrics.stallStart) { S.metrics.stalls++; S.metrics.bufferMs += Date.now() - S.metrics.stallStart; S.metrics.stallStart = 0; } };
+      v.addEventListener('playing', endStall);
+      v.addEventListener('canplay', endStall);
+      v.addEventListener('timeupdate', () => { if (S.metrics) { const now = performance.now(); if (S.metrics.lastTs && !S.rvfcId) { const dt = (now - S.metrics.lastTs) / 1000; if (dt > 0.05) { const f = (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0); if (S.metrics.lastFrames !== undefined) { const df = f - S.metrics.lastFrames; if (df > 0 && dt < 2) S.metrics.fps = df / dt; } S.metrics.lastFrames = f; } } S.metrics.lastTs = now; } });
+      v.addEventListener('loadedmetadata', () => { S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null }; });
+    }
+    if (typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
+      const cb = (now, meta) => {
+        if (!S.metrics) S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0 };
+        const ts = meta && meta.mediaTime !== undefined ? meta.mediaTime : now / 1000;
+        if (S.metrics.frames > 0 && S.metrics.lastFrameTs !== undefined) {
+          const dt = ts - S.metrics.lastFrameTs;
+          if (dt > 0.001) S.metrics.fps = S.metrics.fps ? S.metrics.fps * 0.8 + (1 / dt) * 0.2 : 1 / dt;
+        }
+        S.metrics.frames++; S.metrics.lastFrameTs = ts;
+        if (S.mounted) S.rvfcId = v.requestVideoFrameCallback(cb); else S.rvfcId = null;
+      };
+      try { S.rvfcId = v.requestVideoFrameCallback(cb); } catch (_) {}
+    }
+    if (S.metricsTimer) clearInterval(S.metricsTimer);
+    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, 1000);
+    updateStatsPanel();
+  }
+  function openDiagnostics() {
+    const m = computeMetrics(); const ch = currentChannel();
+    const cls = m.status === 'good' ? 'good' : m.status === 'bad' ? 'bad' : 'warn';
+    const tips = [];
+    if (m.bufferAhead < 2) tips.push('Buffer baixo: verifique a conexão ou reduza a qualidade manualmente no seletor de qualidade.');
+    if (m.stalls > 0) tips.push(`${m.stalls} stall(s) detectado(s): tente uma qualidade menor ou outro stream alternativo.`);
+    if (m.dropped > 10) tips.push('Muitos frames perdidos: feche outras abas/apps ou reduza a resolução.');
+    if (!tips.length) tips.push('Stream saudável: buffer, bitrate e fps dentro do esperado.');
+    A().openModal({
+      title: '🩺 Diagnóstico do stream',
+      wide: true,
+      body: `<div class="stack" style="gap:10px">
+        <div class="row"><span class="st-badge ${cls}" style="padding:4px 12px;border-radius:20px;font-weight:700">${statusWord(m.status)}</span><strong>${esc(ch ? ch.name : '—')}</strong></div>
+        <div class="grid grid-2">
+          <div class="ai-answer">Resolução: ${esc(m.res)}\nQualidade: ${esc(m.quality)} (${esc(m.level)})\nBitrate estimado: ${fmtBitrate(m.bitrateKbps)}\nFPS: ${m.fps || '—'}\nProtocolo: ${esc(m.protocol)}</div>
+          <div class="ai-answer">Buffer à frente: ${m.bufferAhead.toFixed(1)} s\nLatência ao vivo: ${m.latency !== null ? m.latency.toFixed(1) + ' s' : '—'}\nStalls: ${m.stalls}\nBuffering total: ${(m.bufferMs / 1000).toFixed(1)} s\nFrames perdidos: ${m.dropped}/${m.totalFrames}</div>
+        </div>
+        <div class="notice blue small"><strong>Dicas:</strong><br>${tips.map((t) => '• ' + esc(t)).join('<br>')}<br>• O player usa buffer de 30s (máx. 60s) e reconexão automática com backoff em falhas de rede.</div>
+        <div class="small muted">URL: <span class="mono" style="word-break:break-all">${esc(ch ? ch.url : '')}</span></div>
+      </div>`,
+      footer: `<button class="btn" data-close>Fechar</button>`,
+    });
+  }
+  function populateQuality(hls) {
+    const sel = $('#pvQuality'); if (!sel || !hls || !hls.levels) return;
+    const heights = Array.from(new Set(hls.levels.map((l) => l.height).filter(Boolean))).sort((a, b) => b - a);
+    if (!heights.length) { sel.classList.add('hidden'); return; }
+    sel.classList.remove('hidden');
+    sel.innerHTML = `<option value="-1">Auto</option>` + heights.map((h) => `<option value="${h}">${h >= 2160 ? '4K' : h >= 1080 ? 'FHD' : h >= 720 ? 'HD' : 'SD'} ${h}p</option>`).join('');
+    sel.value = String(S.qualityManual >= 0 && heights.includes(S.qualityManual) ? S.qualityManual : -1);
+    sel.onchange = () => {
+      const h = Number(sel.value);
+      S.qualityManual = h;
+      if (!S.hls) return;
+      if (h < 0) { S.hls.currentLevel = -1; S.hls.nextLevel = -1; A().toast('Qualidade: automática', 'info', 1500); }
+      else { const idx = S.hls.levels.findIndex((l) => l.height === h); if (idx >= 0) { S.hls.currentLevel = idx; S.hls.loadLevel = idx; A().toast('Qualidade manual: ' + h + 'p', 'info', 1500); } }
+      updateQualityLabel();
+    };
+  }
+  function updateQualityLabel() {
+    const sel = $('#pvQuality'); if (!sel) return;
+    if (S.hls && S.hls.currentLevel >= 0 && S.hls.levels && S.hls.levels[S.hls.currentLevel] && S.qualityManual < 0) {
+      const h = S.hls.levels[S.hls.currentLevel].height; if (h) sel.value = String(h);
+    }
+  }
+  function epgSub(ch) {
+    try {
+      if (!window.IPTVEpg) return '';
+      const r = window.IPTVEpg.progFor(ch);
+      if (r && r.now) return ' · ' + r.now[2].slice(0, 28);
+    } catch (_) {}
+    return '';
+  }
+  function refreshEpgAndMeta(ch) {
+    try {
+      const mb = $('#pvMetaBadges');
+      if (mb && window.IPTVEpg) mb.innerHTML = window.IPTVEpg.meta.metaBadgesHtml(ch);
+      if (window.IPTVEpg) window.IPTVEpg.updateNowPlayingEpg();
+    } catch (_) {}
   }
 
   // ---------- Janela flutuante (Document Picture-in-Picture) ----------
@@ -1537,5 +1735,5 @@
     } else A().navigate('player');
   }
 
-  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, openSeries, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S };
+  window.IPTVPlayer = { mount, leave, openChannel, openSource, openPlaylist, openSeries, importFile, loadChannel, nextChannel, prevChannel, goPrevChannel, toggleStats, toggleDocPip, openExtendedWindow, moveWindowToOtherScreen, openExtendGuide, closeMini, _state: S , computeMetrics, openDiagnostics, populateQuality, renderSide, getDisplayChannels};
 })();

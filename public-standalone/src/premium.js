@@ -151,8 +151,16 @@
       }
     } catch (_) {}
 
+    const taxOfRow = (window.IPTVEpg && window.IPTVEpg.taxonomy) ? window.IPTVEpg.taxonomy : null;
+    const ROW_CAT = { noticias: 'Notícias', esportes: 'Esportes', filmes: 'Filmes', series: 'Séries', infantil: 'Infantil', documentarios: 'Documentários', musica: 'Música', religioso: 'Religião', variedades: 'Variedades' };
     const catRows = CATEGORY_ROWS.map((cat) => {
       const items = allowed.filter((c) => {
+        if (taxOfRow && ROW_CAT[cat.key]) {
+          const cc = taxOfRow.catOf(c);
+          if (cc.cat === ROW_CAT[cat.key]) return true;
+          if (cat.type && c.type === cat.type) return true;
+          return false;
+        }
         if (cat.type && c.type !== cat.type) return false;
         if (cat.key === 'infantil' && !KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) return false;
         return cat.re.test((c.group || '') + ' ' + (c.name || ''));

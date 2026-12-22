@@ -7,7 +7,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  const S = { tab: 'live', limit: 120 };
+  const S = { tab: 'live', limit: 120, cat: '' };
 
   function allowed() {
     const db = A().db;
@@ -48,9 +48,12 @@
     document.body.classList.add('tv-mode');
     const prof = window.IPTVHome ? window.IPTVHome.activeProfile() : { name: 'Adulto' };
     const all = allowed();
-    const live = all.filter((c) => c.type === 'live');
-    const movies = all.filter((c) => c.type === 'movie');
-    const series = seriesList();
+    const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
+    const inCat = (c) => !S.cat || !tax || tax.catOf(c).cat === S.cat;
+    const live = all.filter((c) => c.type === 'live' && inCat(c));
+    const movies = all.filter((c) => c.type === 'movie' && inCat(c));
+    let series = seriesList();
+    if (S.cat && S.cat !== 'Séries' && S.cat !== 'Filmes') series = [];
     const counts = { live: live.length, movie: movies.length, series: series.length };
     const tab = S.tab;
     let itemsHtml = '';
@@ -80,7 +83,8 @@
             </div>
             <div class="tv-profile">${esc(prof.avatar || '🧑')} ${esc(prof.name)}</div>
           </div>
-          <div class="tv-hint">Use as <span class="kbd">setas</span> do controle remoto para navegar, <span class="kbd">Enter</span> para assistir e <span class="kbd">Esc</span> para voltar. Aba atual: <strong>${tab === 'live' ? 'TV ao vivo' : tab === 'movie' ? 'Filmes' : 'Séries'}</strong> · ${fmtNum(totalForTab)} itens.</div>
+          <div class="tv-cats" id="tvCats"></div>
+        <div class="tv-hint">Use as <span class="kbd">setas</span> do controle remoto para navegar, <span class="kbd">Enter</span> para assistir e <span class="kbd">Esc</span> para voltar. Aba atual: <strong>${tab === 'live' ? 'TV ao vivo' : tab === 'movie' ? 'Filmes' : 'Séries'}</strong> · ${fmtNum(totalForTab)} itens.</div>
         </div>
         <div class="tv-grid" id="tvGrid" role="tabpanel">
           ${itemsHtml || `<div class="tv-empty"><div style="font-size:40px">📺</div><div>Nenhum item nesta categoria com o perfil atual.</div><div class="small">Importe uma lista M3U ou troque o perfil.</div></div>`}
@@ -88,7 +92,8 @@
         ${totalForTab > S.limit ? `<div class="tv-more-wrap"><button class="btn tv-more" id="tvMore">Mostrar mais (${fmtNum(totalForTab - S.limit)} restantes)</button></div>` : ''}
       </div>`;
 
-    view.querySelectorAll('[data-tv-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tvTab; S.limit = 120; render(view); setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first) first.focus(); }, 60); });
+    { const cbox = $('#tvCats', view); if (cbox && tax) { const base = S.tab === 'live' ? all.filter((c) => c.type === 'live') : S.tab === 'movie' ? all.filter((c) => c.type === 'movie') : all; const cs = tax.categoryCounts(base); cbox.innerHTML = `<button class="tv-cat ${!S.cat ? 'on' : ''}" data-tv-cat="">Todas</button>` + cs.map((x) => `<button class="tv-cat ${S.cat === x.cat ? 'on' : ''}" data-tv-cat="${esc(x.cat)}">${esc(x.cat)} <span>${fmtNum(x.count)}</span></button>`).join(''); cbox.querySelectorAll('[data-tv-cat]').forEach((b) => b.onclick = () => { S.cat = b.dataset.tvCat; S.limit = 120; render(view); }); } }
+    view.querySelectorAll('[data-tv-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tvTab; S.cat = ''; S.limit = 120; render(view); setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first) first.focus(); }, 60); });
     view.querySelectorAll('[data-tv-play]').forEach((b) => b.onclick = () => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(b.dataset.tvPlay); });
     view.querySelectorAll('[data-tv-serie]').forEach((b) => b.onclick = () => { if (window.IPTVSeries) window.IPTVSeries.open(b.dataset.tvSerie); });
     const more = $('#tvMore', view); if (more) more.onclick = () => { S.limit += 120; render(view); };

@@ -173,8 +173,8 @@
       const finish = (v) => { if (settled) return; settled = true; resolve(v); };
       const timer = setTimeout(() => finish(null), 5000);
       try {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { try { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); } catch (_) {} };
+        const req = indexedDB.open(IDB_NAME, 2);
+        req.onupgradeneeded = () => { try { for (const st of [IDB_STORE, 'epg']) { if (!req.result.objectStoreNames.contains(st)) req.result.createObjectStore(st); } } catch (_) {} };
         req.onsuccess = () => { clearTimeout(timer); finish(req.result); };
         req.onerror = () => { clearTimeout(timer); finish(null); };
         req.onblocked = () => { clearTimeout(timer); finish(null); };
@@ -182,26 +182,36 @@
     });
     return idbPromise;
   }
-  function idbGet(key) {
+  function idbGet(key, store) {
     return openIdb().then((d) => {
       if (!d) throw new Error('IndexedDB indisponível');
       return new Promise((res, rej) => {
         try {
-          const tx = d.transaction(IDB_STORE, 'readonly');
-          const rq = tx.objectStore(IDB_STORE).get(key);
+          const st = store || IDB_STORE;
+          const tx = d.transaction(st, 'readonly');
+          const rq = tx.objectStore(st).get(key);
           rq.onsuccess = () => res(rq.result);
           rq.onerror = () => rej(rq.error);
         } catch (e) { rej(e); }
       });
     });
   }
-  function idbSet(key, val) {
+  function idbDel(key, store) {
+    return openIdb().then((d) => {
+      if (!d) throw new Error('IndexedDB indisponível');
+      return new Promise((res, rej) => {
+        try { const st = store || IDB_STORE; const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).delete(key); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); } catch (e) { rej(e); }
+      });
+    });
+  }
+  function idbSet(key, val, store) {
     return openIdb().then((d) => {
       if (!d) throw new Error('IndexedDB indisponível');
       return new Promise((res, rej) => {
         try {
-          const tx = d.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(val, key);
+          const st = store || IDB_STORE;
+          const tx = d.transaction(st, 'readwrite');
+          tx.objectStore(st).put(val, key);
           tx.oncomplete = () => res(true);
           tx.onerror = () => rej(tx.error);
           tx.onabort = () => rej(tx.error || new Error('Transação abortada'));
@@ -589,7 +599,7 @@
   // ---------- Router ----------
   const state = {
     route: 'dashboard',
-    channels: { search: '', group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1, selected: new Set(), sort: 'name' },
+    channels: { search: '', group: '', type: '', sourceId: '', status: '', favoritesOnly: false, page: 1, selected: new Set(), sort: 'name', cat: '' },
     checker: { running: false, cancel: false, total: 0, done: 0, online: 0, offline: 0, unknown: 0, current: '', controllers: new Set() },
     importRaw: null,
   };
@@ -599,6 +609,7 @@
     dashboard: { title: 'Dashboard', sub: 'Visão geral do seu painel', render: renderDashboard },
     player: { title: 'Player', sub: 'Assista sua lista M3U como no VLC — com TV, tela cheia e PiP', render: renderPlayerView },
     series: { title: 'Séries', sub: 'Sua lista de séries organizada por temporada e episódio', render: renderSeriesView },
+    tv: { title: 'Modo TV', sub: 'Interface para TV: TV ao vivo, Filmes e Séries com controle remoto', render: renderTvView },
     canais: { title: 'Canais', sub: 'Gerencie todos os canais importados', render: renderChannels },
     fontes: { title: 'Fontes', sub: 'Listas M3U, Xtream, TXT, JSON, XSPF, PLS e W3U', render: renderSources },
     playlists: { title: 'Playlists', sub: 'Gere arquivos M3U/TXT prontos para os apps de IPTV', render: renderPlaylists },
@@ -609,6 +620,10 @@
   function renderHomeView(view) {
     if (window.IPTVHome) { window.IPTVHome.render(view); return; }
     renderDashboard(view);
+  }
+  function renderTvView(view) {
+    if (window.IPTVTV) { window.IPTVTV.render(view); return; }
+    view.innerHTML = `<div class="card"><div class="notice">Módulo Modo TV não carregado.</div></div>`;
   }
   function renderSeriesView(view) {
     if (window.IPTVSeries) { window.IPTVSeries.render(view); return; }
@@ -784,16 +799,18 @@
   let chFilterCache = { key: '', list: null };
   function getFilteredChannels() {
     const f = state.channels;
-    const key = [dbVer, f.search, f.group, f.type, f.sourceId, f.status, f.favoritesOnly ? 1 : 0, f.sort].join('|');
+    const key = [dbVer, f.search, f.group, f.type, f.sourceId, f.status, f.favoritesOnly ? 1 : 0, f.sort, f.cat || ''].join('|');
     if (chFilterCache.key === key && chFilterCache.list) return chFilterCache.list;
     const q = normText(f.search.trim());
     const hasQ = q.length > 0;
     const hasGroup = !!f.group, hasType = !!f.type, hasSource = !!f.sourceId, hasStatus = !!f.status, favOnly = !!f.favoritesOnly;
+    const hasCat = !!f.cat; const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
     const status = f.status;
     const list = [];
     for (const c of db.channels) {
       if (!hasType && c.type === 'adult') continue; // adultos ocultos por padrão
       if (hasGroup && c.group !== f.group) continue;
+      if (hasCat && tax && tax.catOf(c).cat !== f.cat) continue;
       if (hasType && c.type !== f.type) continue;
       if (hasSource && c.sourceId !== f.sourceId) continue;
       if (favOnly && !c.favorite) continue;
@@ -831,6 +848,7 @@
             <option value="">Todos os tipos</option>
             ${['live', 'movie', 'series', 'adult'].map((k) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${KIND_LABEL[k]}</option>`).join('')}
           </select>
+          ${(() => { try { const tax = window.IPTVEpg && window.IPTVEpg.taxonomy; const cs = tax ? tax.categoryCounts(db.channels.filter((c) => c.type !== 'adult')) : []; return `<select class="select" id="chCat"><option value="">Todas as categorias</option>${cs.map((x) => `<option value="${esc(x.cat)}" ${f.cat === x.cat ? 'selected' : ''}>${esc(x.cat)} (${x.count})</option>`).join('')}</select>`; } catch (_) { return ''; } })()}
           <select class="select" id="chSource"><option value="">Todas as fontes</option>${db.sources.map((s) => `<option value="${esc(s.id)}" ${f.sourceId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
           <select class="select" id="chStatus">
             <option value="">Todos os status</option>
@@ -861,6 +879,7 @@
     $('#chSearch').addEventListener('input', debounce((e) => { f.search = e.target.value; f.page = 1; renderChannelsTable(); }, 140));
     $('#chGroup').onchange = (e) => { f.group = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chType').onchange = (e) => { f.type = e.target.value; f.page = 1; renderChannelsTable(); };
+    { const c = $('#chCat'); if (c) c.onchange = (e) => { f.cat = e.target.value; f.page = 1; renderChannelsTable(); }; }
     $('#chSource').onchange = (e) => { f.sourceId = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chStatus').onchange = (e) => { f.status = e.target.value; f.page = 1; renderChannelsTable(); };
     $('#chFavBtn').onclick = () => { f.favoritesOnly = !f.favoritesOnly; renderChannels(state.view); };
@@ -2128,6 +2147,7 @@
 
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }
     if (window.IPTVAI && window.IPTVAI.appendToConfig) { try { window.IPTVAI.appendToConfig(view); } catch (_) {} }
+    if (window.IPTVEpg && window.IPTVEpg.appendToConfig) { try { window.IPTVEpg.appendToConfig(view); } catch (_) {} }
     $('#setForm').onsubmit = (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
@@ -2223,6 +2243,7 @@
     buildM3UParts, buildTXTParts, addItemsAsSource, parseContent: P.parseContent, detectKind: P.detectKind, toSVG: QR.toSVG,
     startCheck, openPlayer, openPlaylistDetail, openChannelModal, seedDb, fromSeedChannel,
     importBlobSmart, openImportProgress, flushSave, loadDbAsync,
+    openIdb, idbGet, idbSet, idbDel,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
     refreshBadges, navigate, ensureHls, isHlsUrl, isDirectMedia, isEmbedUrl, toEmbedUrl, copyText,

@@ -60,3 +60,11 @@ body.tv-mode .tv-tab { font-size: 19px; padding: 14px 26px; }
   .tv-profile { display: none; }
   .tv-hint { font-size: 11.5px; }
 }
+
+.tv-cats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tv-cat { padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border-2); background: rgba(18, 10, 19, .55); color: var(--muted); font-weight: 650; font-size: 13px; cursor: pointer; }
+.tv-cat:hover { color: var(--text); border-color: var(--salmon); }
+.tv-cat.on { background: linear-gradient(135deg, var(--salmon), var(--lilac)); border-color: transparent; color: #fff; }
+.tv-cat span { font-size: 11px; opacity: .8; }
+.tv-cat:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+body.tv-mode .tv-cat { font-size: 15px; padding: 9px 16px; }
