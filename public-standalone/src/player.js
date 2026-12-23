@@ -87,10 +87,7 @@
     if (!window.IPTVHome || !window.IPTVHome.allows) return true;
     if (window.IPTVHome.allows(c)) return true;
     try {
-      if (c.type === 'adult' && p && p.showAdult) {
-        const prof = window.IPTVHome.activeProfile();
-        if (prof && !prof.kids) return true;
-      }
+      if ((c.type === 'adult' || (window.IPTVAdult && window.IPTVAdult.isAdult(c))) && p && p.showAdult) return !!(window.IPTVAdult && window.IPTVAdult.adultUnlocked());
     } catch (_) {}
     return false;
   }
@@ -1159,7 +1156,13 @@
       e.currentTarget.classList.toggle('on', S.favOnly);
       renderSide();
     };
-    $('#pvShowAdult').onchange = (e) => { playerSettings().showAdult = e.target.checked; A1.save(); renderSide(); };
+    $('#pvShowAdult').onchange = async (e) => {
+      if (e.target.checked) {
+        const ok = window.IPTVAdult ? await window.IPTVAdult.ensureAdultUnlocked() : false;
+        if (!ok) { e.target.checked = false; playerSettings().showAdult = false; A1.save(); renderSide(); return; }
+      }
+      playerSettings().showAdult = e.target.checked; A1.save(); renderSide();
+    };
 
     // controles
     $('#pvPlay').onclick = togglePlay;

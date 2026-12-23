@@ -12,6 +12,28 @@
     { id: 'infantil', name: 'Infantil', avatar: '🧒', desc: 'Só conteúdo infantil e ao vivo', kids: true, pin: '' },
     { id: 'convidado', name: 'Convidado', avatar: '👤', desc: 'Sem histórico nem favoritos', kids: false, guest: true, pin: '' },
   ];
+  const ADULT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
+  function isAdultText(name, group, url) { return ADULT_RE.test(String(group || '') + ' ' + String(name || '') + ' ' + String(url || '')); }
+  function isAdult(ch) { return !!ch && (ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url)); }
+  function adultUnlocked() { const st = A().db && A().db.settings; return !!(st && st.adultUnlocked) && activeProfile().id === 'adulto' && !activeProfile().kids; }
+  function lockAdult() { if (A().db && A().db.settings && A().db.settings.adultUnlocked) { A().db.settings.adultUnlocked = false; A().save(); } }
+  async function ensureAdultUnlocked() {
+    const A1 = A();
+    const st = A1.db.settings;
+    const prof = activeProfile();
+    if (prof.kids) { A1.toast('Conteúdo adulto bloqueado no perfil Infantil.', 'err', 3500); return false; }
+    if (prof.id !== 'adulto') { A1.toast('Troque para o perfil Adulto para liberar conteúdo +18.', 'err', 3500); return false; }
+    if (st.adultUnlocked) return true;
+    const profs = ensureProfiles();
+    if (!profs.pinAdult) { A1.toast('Defina um PIN de adulto em Perfis (avatar no topo) para liberar conteúdo +18.', 'err', 5000); openProfilesModal(); return false; }
+    const pin = await askPin('Digite o PIN de adulto para liberar conteúdo +18', 'PIN adulto');
+    if (pin === null) return false;
+    if (String(pin) !== String(profs.pinAdult)) { A1.toast('PIN incorreto.', 'err', 2500); return false; }
+    st.adultUnlocked = true; A1.save();
+    A1.toast('Conteúdo adulto liberado nesta sessão — fica em seção separada +18.', 'ok', 3000);
+    return true;
+  }
+  window.IPTVAdult = { isAdultText, isAdult, adultUnlocked, lockAdult, ensureAdultUnlocked, ADULT_RE };
   const KIDS_RE = /(infantil|kids|anima|desenho|cartoon|family|fam[ií]lia|turma|pou|peppa|galinha|masha|disney|nick|cartoonito|baby|beb[eê]|crian[cç])/i;
   const CATEGORY_ROWS = [
     { key: 'noticias', title: 'Notícias', re: /(not[ií]cia|news|jornal|informa)/i },
@@ -42,7 +64,7 @@
   function activeProfile() { const p = ensureProfiles(); return p.list.find((x) => x.id === p.active) || p.list[0]; }
   function allows(ch) {
     const prof = activeProfile();
-    if (ch.type === 'adult') return false;
+    if (window.IPTVAdult && window.IPTVAdult.isAdult(ch)) return window.IPTVAdult.adultUnlocked();
     if (prof.kids) {
       if (ch.type !== 'live') return false;
       return KIDS_RE.test((ch.group || '') + ' ' + (ch.name || ''));
@@ -130,6 +152,7 @@
     if (profile.guest) { /* convidado: sem histórico */ }
     const allowed = visibleChannels();
     const hist = historyItems();
+    const adultList = (window.IPTVAdult && window.IPTVAdult.adultUnlocked()) ? allowed.filter((c) => window.IPTVAdult.isAdult(c)) : [];
     const favs = allowed.filter((c) => c.favorite).sort((a, b) => A1.nameKey(a) < A1.nameKey(b) ? -1 : 1);
     const live = allowed.filter((c) => c.type === 'live');
     const movies = allowed.filter((c) => c.type === 'movie');
@@ -211,6 +234,7 @@
 
         <div id="homeRows">
           ${rowHtml('Continuar assistindo', hist, { key: 'continue', showProgress: true, always: false })}
+          ${adultList.length ? `<div class="notice" style="border-color:rgba(255,77,109,.5);background:rgba(255,77,109,.12)"><strong>🔞 Adulto +18</strong> — seção separada, conteúdo restrito para maiores de 18 anos.</div>` + rowHtml('🔞 Adulto +18', adultList, { key: 'adult' }) : ''}
           ${rowHtml('Favoritos', favs, { key: 'favs', viewAll: { title: 'Favoritos' } })}
           ${profile.kids ? '' : rowHtml('Canais ao vivo', live, { key: 'live', viewAll: { type: 'live', title: 'Canais ao vivo' } })}
           ${profile.kids ? '' : rowHtml('Filmes', movies, { key: 'movies', viewAll: { type: 'movie', title: 'Filmes' } })}
@@ -286,6 +310,7 @@
       if (String(pin) !== String(target.pin)) { A().toast('PIN incorreto', 'err'); return false; }
     }
     profs.active = id;
+    if (id !== 'adulto' && window.IPTVAdult) window.IPTVAdult.lockAdult();
     A().save();
     refreshProfileChip();
     A().toast(`Perfil ativo: ${target.avatar} ${target.name}`, 'ok', 2000);
@@ -334,6 +359,7 @@
           const cur = profs.list.find((p) => p.id === profs.active);
           if (cur) cur.pin = root.querySelector('#profPin').value.trim();
           profs.pinAdult = root.querySelector('#profAdultPin').value.trim();
+          if (!profs.pinAdult && A().db.settings.adultUnlocked) A().db.settings.adultUnlocked = false;
           A().save(); close(); A().toast('PINs salvos', 'ok');
         };
       },

@@ -193,37 +193,82 @@
     return ms;
   }
   function unescapeXml(s) { return String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').trim(); }
+  function isGzipBytes(u8) { return u8 && u8.length > 2 && u8[0] === 0x1f && u8[1] === 0x8b; }
+  function decodeXmlBytes(buf) {
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    if (u8.length >= 2 && u8[0] === 0xff && u8[1] === 0xfe) return new TextDecoder('utf-16le').decode(u8);
+    if (u8.length >= 2 && u8[0] === 0xfe && u8[1] === 0xff) return new TextDecoder('utf-16be').decode(u8);
+    let t = new TextDecoder('utf-8').decode(u8);
+    const bad = (t.match(/\uFFFD/g) || []).length;
+    if (bad > 3) {
+      try { const t2 = new TextDecoder('windows-1252').decode(u8); if ((t2.match(/\uFFFD/g) || []).length < bad) t = t2; } catch (_) {}
+    }
+    const m = /encoding\s*=\s*["']([^"']+)["']/i.exec(t.slice(0, 300));
+    if (m && /iso-8859-1|latin|windows-1252/i.test(m[1]) && bad > 0) {
+      try { t = new TextDecoder('windows-1252').decode(u8); } catch (_) {}
+    }
+    return t.replace(/^\uFEFF/, '');
+  }
+  function cleanXmlText(v) {
+    return unescapeXml(String(v || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+  }
+  function getAttr(attrs, name) {
+    let r = new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"', 'i').exec(attrs);
+    if (r) return r[1];
+    r = new RegExp("\\b" + name + "\\s*=\\s*'([^']*)'", 'i').exec(attrs);
+    return r ? r[1] : '';
+  }
+  function getTag(body, tag) {
+    let r = new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/' + tag + '>', 'i').exec(body);
+    return r ? cleanXmlText(r[1]) : '';
+  }
   function parseXmltv(text) {
-    const str = String(text || '');
+    let str = String(text || '').replace(/^\uFEFF/, '');
+    if (!str.trim()) return { channels: {}, programmes: new Map(), count: 0 };
+    str = str.replace(/<!--[\s\S]*?-->/g, '');
     const channels = {};
-    const chRe = /<channel\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/channel>/gi;
+    const chRe = /<channel\b([^>]*)>([\s\S]*?)<\/channel>/gi;
     let m;
     while ((m = chRe.exec(str))) {
+      const cid = getAttr(m[1], 'id');
+      if (!cid) continue;
       const names = [];
-      const dnRe = /<display-name[^>]*>([\s\S]*?)<\/display-name>/gi;
+      const dnRe = /<display-name(?:\s[^>]*)?>([\s\S]*?)<\/display-name>/gi;
       let d;
-      while ((d = dnRe.exec(m[2]))) names.push(unescapeXml(d[1].replace(/<[^>]+>/g, '')));
-      channels[m[1]] = names;
+      while ((d = dnRe.exec(m[2]))) { const v = cleanXmlText(d[1]); if (v) names.push(v); }
+      if (!names.length) names.push(cid);
+      channels[cid] = names;
     }
     const progs = new Map();
-    const pRe = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
+    const pRe = /<programme\b([\s\S]*?)>([\s\S]*?)<\/programme>/gi;
+    let count = 0;
     while ((m = pRe.exec(str))) {
       const attrs = m[1], body = m[2];
-      const getA = (n) => { const r = new RegExp('\\b' + n + '="([^"]*)"', 'i').exec(attrs); return r ? r[1] : ''; };
-      const channel = getA('channel'); const start = parseXmltvDate(getA('start')); const stop = parseXmltvDate(getA('stop'));
+      const channel = getAttr(attrs, 'channel'); const start = parseXmltvDate(getAttr(attrs, 'start')); const stop = parseXmltvDate(getAttr(attrs, 'stop'));
       if (!channel || !start || !stop || stop <= start) continue;
-      const getT = (tag) => { const r = new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)<\\/' + tag + '>', 'i').exec(body); return r ? unescapeXml(r[1].replace(/<[^>]+>/g, ' ')) : ''; };
-      const title = getT('title') || 'Sem título';
-      const desc = getT('desc') || getT('sub-title') || '';
-      const cat = getT('category') || '';
-      let icon = ''; const ic = /<icon\b[^>]*\bsrc="([^"]+)"/i.exec(body); if (ic) icon = ic[1];
-      const epm = /<episode-num[^>]*system="(?:xmltv_ns|onscreen)"[^>]*>([\s\S]*?)<\/episode-num>/i.exec(body);
-      let ep = ''; if (epm) { const raw = epm[1].replace(/<[^>]+>/g, '').trim(); const p = raw.split(/[.\/]/).map((x) => parseInt(x, 10)); if (raw.includes('/')) ep = raw; else if (p.length >= 2) ep = `T${(isNaN(p[0]) ? 0 : p[0]) + 1} E${(isNaN(p[1]) ? 0 : p[1]) + 1}`; else ep = raw; }
+      const title = getTag(body, 'title') || 'Sem título';
+      const desc = getTag(body, 'desc') || getTag(body, 'sub-title') || '';
+      const cat = getTag(body, 'category') || '';
+      let icon = ''; const ic = /<icon\b([^>]*?)\/?>/i.exec(body); if (ic) icon = getAttr(ic[1], 'src');
+      const epm = /<episode-num\b([^>]*)>([\s\S]*?)<\/episode-num>/i.exec(body);
+      let ep = '';
+      if (epm) {
+        const raw = cleanXmlText(epm[2]); const sys = getAttr(epm[1], 'system'); const p = raw.split(/[.\/]/).map((x) => parseInt(x, 10));
+        if (sys === 'onscreen' || raw.includes('/')) ep = raw;
+        else if (p.length >= 2) ep = 'T' + (isNaN(p[0]) ? 0 : p[0] + 1) + ' E' + (isNaN(p[1]) ? 0 : p[1] + 1);
+        else ep = raw;
+      }
       if (!progs.has(channel)) progs.set(channel, []);
       progs.get(channel).push([start, stop, title.slice(0, 160), desc.slice(0, 400), cat.slice(0, 60), icon.slice(0, 300), ep.slice(0, 20)]);
+      count++;
     }
     for (const arr of progs.values()) { arr.sort((a, b) => a[0] - b[0]); if (arr.length > 600) arr.length = 600; }
-    return { channels, programmes: progs };
+    return { channels, programmes: progs, count };
+  }
+  function exampleXmltv() {
+    const now = Date.now();
+    const fmt = (ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())} +0000`; };
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n  <channel id="Exemplo.br"><display-name>Canal Exemplo</display-name></channel>\n  <programme start="${fmt(now - 1800000)}" stop="${fmt(now + 1800000)}" channel="Exemplo.br"><title>Programa de Exemplo</title><desc>EPG de demonstração da Lenny TV</desc><category>Variedades</category></programme>\n  <programme start="${fmt(now + 1800000)}" stop="${fmt(now + 5400000)}" channel="Exemplo.br"><title>Próximo Programa</title><category>Variedades</category></programme>\n</tv>`;
   }
   function parseXtreamDate(s) {
     if (!s) return 0;
@@ -236,12 +281,17 @@
     const m2 = /\/live\/[^/]+\/[^/]+\/(\d+)\.(?:ts|m3u8)/i.exec(String(url || ''));
     return m2 ? m2[1] : null;
   }
+  function compactKey(v) { return norm(v).replace(/\([^)]*\)/g, ' ').replace(/\b(hd|fhd|sd|uhd|4k|8k|1080p?|720p?|480p?|360p?|live|backup|br|pt|us)\b/g, ' ').replace(/[^a-z0-9]+/g, ''); }
   function resolveKey(ch) {
     const tid = String(ch.tvgId || '').trim();
     if (tid && E.map.has(tid)) return tid;
-    const tn = norm(ch.tvgId || ''); if (tn && E.map.has(tn)) return tn;
-    const nn = norm(ch.name); if (E.names.has(nn)) return E.names.get(nn);
+    const tn = norm(tid); if (tn && E.map.has(tn)) return tn;
+    const nn = norm(ch.name); if (nn && E.names.has(nn)) return E.names.get(nn);
     const tnm = norm(ch.tvgName || ''); if (tnm && E.names.has(tnm)) return E.names.get(tnm);
+    if (!E.alias) E.alias = new Map();
+    for (const cand of [ch.tvgId, ch.tvgName, ch.name]) { const k = compactKey(cand); if (k && E.alias.has(k)) return E.alias.get(k); }
+    const base = String(ch.name || '').split(/\s[-–|]\s/)[0];
+    if (base) { const k = compactKey(base); if (k && E.alias.has(k)) return E.alias.get(k); }
     return null;
   }
   function progFor(ch, at) {
@@ -327,36 +377,48 @@
   }
   async function importXmltvText(text, source, onProgress) {
     const parsed = parseXmltv(text);
+    if (!parsed.programmes || !parsed.programmes.size) {
+      throw new Error('Nenhum <programme> válido encontrado no XMLTV. Verifique se o arquivo é um guia XMLTV (não uma lista M3U) e se contém blocos <programme start="..." stop="..." channel="...">.');
+    }
     const entries = storeFromXmltv(parsed);
     const keys = Object.keys(entries);
-    if (!keys.length) throw new Error('Nenhum programa encontrado no XMLTV (verifique o arquivo).');
-    // limpa EPG anterior (mapa em memória + store) para não misturar fontes
+    if (!keys.length) throw new Error('O XMLTV não possui canais/programas associáveis (verifique as tags <channel> e <programme>).');
     try { await new Promise((res) => { A().openIdb().then((d) => { if (!d) return res(); const tx = d.transaction('epg', 'readwrite'); tx.objectStore('epg').clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); }).catch(() => res()); }); } catch (_) {}
-    E.map = new Map(); E.names = new Map();
-    for (const [k, v] of Object.entries(entries)) { E.map.set(k, v.p); E.names.set(norm(v.n), k); E.names.set(norm(k), k); }
+    E.map = new Map(); E.names = new Map(); E.alias = new Map();
+    for (const [k, v] of Object.entries(entries)) {
+      E.map.set(k, v.p);
+      const aliases = new Set([norm(v.n), norm(k), compactKey(v.n), compactKey(k)]);
+      for (const nm of (parsed.channels[k] || [])) { aliases.add(norm(nm)); aliases.add(compactKey(nm)); }
+      for (const a of aliases) { if (!a) continue; if (!E.names.has(a)) E.names.set(a, k); if (!E.alias.has(a)) E.alias.set(a, k); }
+    }
     await epgPutMany(entries, onProgress);
-    const meta = { source: source || 'XMLTV', updatedAt: Date.now(), channels: keys.length, programmes: keys.reduce((n, k) => n + entries[k].p.length, 0), kind: 'xmltv' };
+    let matched = 0, total = 0;
+    for (const c of A().db.channels) { if (c.type === 'adult') continue; total++; if (resolveKey(c)) matched++; }
+    const meta = { source: source || 'XMLTV', updatedAt: Date.now(), channels: keys.length, programmes: keys.reduce((n, k) => n + entries[k].p.length, 0), kind: 'xmltv', matched, listChannels: total };
     await saveEpgMeta(meta);
     refreshPlayerEpg();
     return meta;
   }
   async function fetchXmltv(url, onProgress) {
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 60000);
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 90000);
     try {
       const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status + ' ao baixar XMLTV');
-      const isGz = /\.gz(\?|$)/i.test(url);
-      let text;
-      if (isGz) {
-        if (typeof DecompressionStream !== 'function') throw new Error('Arquivo .gz requer navegador com DecompressionStream — descompacte e envie o .xml.');
-        const buf = await res.arrayBuffer();
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ao baixar o EPG (' + url + ').');
+      let buf = new Uint8Array(await res.arrayBuffer());
+      if (isGzipBytes(buf)) {
+        if (typeof DecompressionStream !== 'function') throw new Error('O arquivo está em gzip (.gz) e este navegador não suporta DecompressionStream. Descompacte e envie o .xml.');
         const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-        text = await new Response(stream).text();
-      } else text = await res.text();
+        buf = new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      let text = decodeXmlBytes(buf);
+      if (!/<programme\b/i.test(text) && buf.length > 2 && buf[0] !== 0x3c) {
+        try { const s2 = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')); const b2 = new Uint8Array(await new Response(s2).arrayBuffer()); const t2 = decodeXmlBytes(b2); if (/<programme\b/i.test(t2)) text = t2; } catch (_) {}
+      }
+      if (!/<tv[\s>]/i.test(text) && !/<programme\b/i.test(text)) throw new Error('O conteúdo baixado não parece ser um XMLTV válido (sem <tv>/<programme>). URL: ' + url);
       return await importXmltvText(text, url, onProgress);
     } catch (e) {
       if (e && e.name === 'AbortError') throw new Error('Tempo esgotado ao baixar o EPG.');
-      if (e instanceof TypeError) throw new Error('Não foi possível acessar a URL do EPG (CORS/rede). Baixe o arquivo XMLTV e envie pelo botão de upload.');
+      if (e instanceof TypeError) throw new Error('Não foi possível acessar a URL do EPG (bloqueio de CORS/rede). Baixe o arquivo XMLTV e envie pelo botão "Importar arquivo".');
       throw e;
     } finally { clearTimeout(t); }
   }
@@ -469,7 +531,7 @@
         <div class="epg-prog"><div class="epg-now">${r.now ? esc(r.now[2]) : '—'} <span class="muted small">${r.now ? fmtHM(r.now[0]) + '–' + fmtHM(r.now[1]) : ''}</span></div>
           <div class="epg-bar"><i style="width:${pct}%"></i></div>
           <div class="small muted">${r.next ? 'A seguir: ' + esc(r.next[2]) + ' às ' + fmtHM(r.next[0]) : ''}</div></div>
-        <button class="btn btn-sm btn-primary" data-epg-play="${esc(c.id)}">▶</button>
+        <button class="btn btn-sm" data-epg-day="${esc(c.id)}" title="Grade do dia">📅</button><button class="btn btn-sm btn-primary" data-epg-play="${esc(c.id)}">▶</button>
       </div>`;
     }).filter(Boolean).join('');
     A().openModal({
@@ -486,7 +548,26 @@
         const inp = root.querySelector('#epgGuideSearch');
         inp.oninput = () => { const q = norm(inp.value); root.querySelectorAll('.epg-row').forEach((r) => { r.style.display = !q || norm(r.textContent).includes(q) ? '' : 'none'; }); };
         root.querySelectorAll('[data-epg-play]').forEach((b) => b.onclick = () => { close(); if (window.IPTVPlayer) window.IPTVPlayer.openChannel(b.dataset.epgPlay); });
+        root.querySelectorAll('[data-epg-day]').forEach((b) => b.onclick = () => { const ch = A().getChannel(b.dataset.epgDay); if (ch) openDaySchedule(ch); });
       },
+    });
+  }
+  function openDaySchedule(ch) {
+    const key = resolveKey(ch);
+    const arr = key ? (E.map.get(key) || []) : [];
+    const at = Date.now();
+    const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = dayStart.getTime() + 86400000;
+    const rows = arr.filter((p) => p[1] > dayStart.getTime() && p[0] < dayEnd).map((p) => {
+      const live = p[0] <= at && p[1] > at;
+      return `<div class="serie-ep ${live ? 'fav' : ''}" style="cursor:default"><div class="serie-ep-num" style="font-size:11px">${fmtHM(p[0])}</div><div class="serie-ep-info"><div class="serie-ep-title">${live ? '● ' : ''}${esc(p[2])}</div><div class="serie-ep-sub">${fmtHM(p[0])}–${fmtHM(p[1])}${p[4] ? ' · ' + esc(p[4]) : ''}${p[3] ? ' · ' + esc(p[3]).slice(0, 120) : ''}</div></div></div>`;
+    }).join('');
+    A().openModal({
+      title: `Grade do dia — ${ch.name}`,
+      wide: true,
+      body: `<div class="small muted mb-12">${new Date().toLocaleDateString('pt-BR')} · ${fmtNum(arr.length)} programas no guia para este canal</div><div class="card" style="padding:8px 12px;max-height:60vh;overflow:auto">${rows || '<div class="empty small">Sem programação para hoje.</div>'}</div>`,
+      footer: `<button class="btn btn-primary" id="dayPlay">▶ Assistir agora</button><button class="btn" data-close>Fechar</button>`,
+      onMount(root, close) { root.querySelector('#dayPlay').onclick = () => { close(); if (window.IPTVPlayer) window.IPTVPlayer.openChannel(ch.id); }; },
     });
   }
   function openEpgImportModal() {
@@ -498,6 +579,7 @@
         <div class="small muted">Importe um arquivo <strong>XMLTV</strong> (.xml ou .xml.gz) ou a URL do EPG (XMLTV ou Xtream <span class="mono">get.php</span>/<span class="mono">player_api.php</span>). O EPG é guardado no navegador (IndexedDB) e associado aos canais por <span class="mono">tvg-id</span>, nome ou <span class="mono">tvg-name</span>.</div>
         <div class="row"><input type="file" id="epgFile" accept=".xml,.xmltv,.gz,text/xml,application/xml" class="input" style="flex:1"><button class="btn btn-primary" id="epgUploadBtn">Importar arquivo</button></div>
         <div class="row"><input class="input" id="epgUrl" style="flex:1" placeholder="https://exemplo.com/epg.xml  ou  http://host/get.php?username=...&password=..." ><button class="btn" id="epgUrlBtn">Atualizar EPG pela URL</button></div>
+        <div class="row"><button class="btn btn-sm" id="epgExampleBtn">Testar com XMLTV de exemplo</button><span class="small muted">O exemplo usa o canal "Canal Exemplo" — para ver no Player, importe uma lista com tvg-id="Exemplo.br".</span></div>
         <div class="notice blue small" id="epgStatusBox">${st.meta ? `Última atualização: ${new Date(st.meta.updatedAt).toLocaleString('pt-BR')} · fonte: ${esc(st.meta.source || '')} · ${fmtNum(st.meta.channels || 0)} canais no guia · ${fmtNum(st.meta.programmes || 0)} programas · ${fmtNum(st.channelsWithEpg)} canais da sua lista com EPG.` : 'Nenhum EPG carregado ainda.'}</div>
         <div id="epgProgress" class="hidden"><div class="row-between mb-8"><strong id="epgPhase">Importando EPG...</strong><span class="small muted" id="epgCount"></span></div><div class="progress"><div class="progress-bar" id="epgBar"></div></div></div>
       </div>`,
@@ -510,16 +592,25 @@
           if (!f) { A().toast('Escolha um arquivo XMLTV primeiro.', 'err'); return; }
           phase('Lendo XMLTV...');
           try {
-            let text;
-            if (/\.gz$/i.test(f.name) || f.type === 'application/gzip') {
-              if (typeof DecompressionStream !== 'function') throw new Error('Descompacte o .gz e envie o .xml (navegador sem DecompressionStream).');
-              const stream = f.stream().pipeThrough(new DecompressionStream('gzip'));
-              text = await new Response(stream).text();
-            } else text = await f.text();
+            let buf = new Uint8Array(await f.arrayBuffer());
+            if (isGzipBytes(buf)) {
+              if (typeof DecompressionStream !== 'function') throw new Error('O arquivo está em gzip (.gz) e este navegador não suporta DecompressionStream. Descompacte e envie o .xml.');
+              const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+              buf = new Uint8Array(await new Response(stream).arrayBuffer());
+            }
+            const text = decodeXmlBytes(buf);
+            if (!/<programme\b/i.test(text) && !/<tv[\s>]/i.test(text)) throw new Error('O arquivo enviado não parece ser um XMLTV (não contém <tv> ou <programme>). Se for uma lista M3U, importe em Fontes/Player.');
             const meta = await importXmltvText(text, 'arquivo ' + f.name, prog);
-            A().toast(`EPG importado: ${fmtNum(meta.channels)} canais, ${fmtNum(meta.programmes)} programas.`, 'ok', 4500);
+            const extra = meta.matched === 0 ? ` Nenhum canal da sua lista correspondeu (${fmtNum(meta.listChannels)} canais verificados) — confira tvg-id/nome.` : ` ${fmtNum(meta.matched)} canais da lista com EPG.`;
+            A().toast(`EPG importado: ${fmtNum(meta.channels)} canais, ${fmtNum(meta.programmes)} programas.${extra}`, meta.matched === 0 ? 'info' : 'ok', 6500);
             close(); refreshEpgCard();
-          } catch (e) { A().toast('Falha ao importar EPG: ' + (e.message || e), 'err', 6000); }
+          } catch (e) { A().toast('Falha ao importar EPG: ' + (e.message || e), 'err', 7000); }
+        };
+        const exb = root.querySelector('#epgExampleBtn');
+        if (exb) exb.onclick = async () => {
+          phase('Carregando XMLTV de exemplo...');
+          try { const meta = await importXmltvText(exampleXmltv(), 'XMLTV de exemplo', prog); A().toast(`EPG de exemplo carregado: ${fmtNum(meta.channels)} canal, ${fmtNum(meta.programmes)} programas.`, 'ok', 4500); close(); refreshEpgCard(); }
+          catch (e) { A().toast('Falha no exemplo: ' + (e.message || e), 'err', 6000); }
         };
         root.querySelector('#epgUrlBtn').onclick = async () => {
           const url = root.querySelector('#epgUrl').value.trim();
@@ -574,12 +665,20 @@
       <div class="pill-row mb-12">${counts.map((c) => `<span class="badge badge-purple">${esc(c.cat)}: ${fmtNum(c.count)}</span>`).join('')}</div>
       <div class="row">
         <button class="btn btn-primary" id="taxPreviewBtn">Revisar e aplicar normalização</button>
+        <button class="btn" id="taxReclassBtn">Reclassificar TV / Filmes / Séries</button>
         <button class="btn" id="taxRestoreBtn">Restaurar grupos originais</button>
       </div>
     </div>`;
   }
   function bindTaxCard() {
     const p = $('#taxPreviewBtn'); if (p) p.onclick = openTaxModal;
+    const rc = $('#taxReclassBtn'); if (rc) rc.onclick = async () => {
+      const n = A().reclassifyChannels();
+      A().toast(`Classificação atualizada: ${fmtNum(n)} canais reclassificados (TV / Filmes / Séries / Adulto).`, 'ok', 4000);
+      A().refreshBadges();
+      if (A().state.route === 'canais') A().navigate('canais');
+      else if (A().state.route === 'config') A().navigate('config');
+    };
     const r = $('#taxRestoreBtn'); if (r) r.onclick = async () => {
       if (!await A().confirmDialog('Restaurar os nomes originais dos grupos em todos os canais?', { confirmText: 'Restaurar', danger: false })) return;
       const n = await restoreOriginalGroups(A().db.channels);
@@ -618,7 +717,7 @@
     startEpgTicker();
   }
   window.IPTVEpg = {
-    parseXmltv, parseXmltvDate, parseXtreamDate, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
+    parseXmltv, parseXmltvDate, parseXtreamDate, decodeXmlBytes, isGzipBytes, exampleXmltv, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
     updateNowPlayingEpg, openGuide, openEpgImportModal, appendToConfig, refreshEpgCard, xtreamStreamId,
     taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups },
     meta: { inferQuality, inferCountry, inferYear, inferDuration, metaFor, metaBadgesHtml, COUNTRY },

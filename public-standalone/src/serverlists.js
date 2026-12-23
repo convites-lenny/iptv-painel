@@ -146,7 +146,7 @@
     const listId = id || ('list_' + Math.random().toString(36).slice(2, 10));
     const payload = {
       v: 1, id: listId, name: name || 'Lista', origin: origin || 'upload', updatedAt: new Date().toISOString(),
-      channels: channels.filter((c) => c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
+      channels: channels.filter((c) => !(A().isAdultChannel && A().isAdultChannel(c)) && c.type !== 'adult').map((c) => [c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '']),
     };
     const updatedAt = payload.updatedAt;
     const encoded = await C()._encodePayload(payload);
@@ -207,8 +207,8 @@
     if (!C()._fsBlocked()) try {
       const meta = await getDoc(LISTS, id).catch(() => null);
       const parts = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
-      for (let i = 0; i < parts; i++) { try { await deleteDoc(PARTS, `${id}_part_${i}`, code); } catch (e) { if (e.code === 'DENIED') throw e; } }
-      await deleteDoc(LISTS, id, code);
+      for (let i = 0; i < parts; i++) { try { await C()._deleteDoc(`${id}_part_${i}`, code, PARTS); } catch (e) { if (e.code === 'DENIED') throw e; } }
+      try { await C()._deleteDoc(id, code, LISTS); } catch (e) { if (e.code === 'DENIED') throw e; fsErr = e; }
       const idx = await listServerLists();
       await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
     } catch (e) { fsErr = e; }
@@ -221,8 +221,7 @@
       const idxR = await listServerLists();
       await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode), code);
       rtdbOk = true;
-    } catch (e) { if (!fsErr) throw e; }
-    if (fsErr && !rtdbOk) throw fsErr;
+    } catch (e) { /* RTDB é melhor esforço; Firestore já removido */ }
     setApplied(id, '');
     // se for o catálogo compartilhado, remove também shared/meta e partes antigas
     if (id === 'shared-catalog') {

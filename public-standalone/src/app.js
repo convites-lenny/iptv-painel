@@ -229,6 +229,38 @@
     return { concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
   }
 
+  const ADULT_TXT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
+  function classifyChannelType(ch) {
+    const name = String(ch.name || ''), group = String(ch.group || ''), url = String(ch.url || '');
+    const all = group + ' ' + name + ' ' + url;
+    if (ch.type === 'adult' || ADULT_TXT_RE.test(all)) return 'adult';
+    if (/(\bS\d{1,2}[\s._-]*E(?:P)?\d{1,3}\b|\b\d{1,2}x\d{1,3}\b|\btemporada\s*\d|\bseason\s*\d|\bepis[oó]dio\s*\d|\bep\.?\s*\d|\bcap[ií]tulo\s*\d|\bcap\s*\d)/i.test(name) || /(s[eé]ries?|series|temporada|season|anime|novela|dorama)/i.test(group)) return 'series';
+    if (/(filme|filmes|movie|movies|cinema|lan[cç]amento|vod|telecine)/i.test(group)) return 'movie';
+    if (/(canais?|ao vivo|tv\b|televis|aberta|aberto|live|not[ií]cias|esport|news|sport)/i.test(group) && !/\.(mp4|mkv|avi|mov|webm|m4v|wmv|flv)(\?|$)/i.test(url)) return 'live';
+    if (/\.(mp4|mkv|avi|mov|webm|m4v|wmv|flv)(\?|$)/i.test(url)) return 'movie';
+    if (/\.(m3u8|ts)(\?|$)/i.test(url) || /\/live\//i.test(url)) return 'live';
+    if (/\(\d{4}\)/.test(name)) return 'movie';
+    return ch.type || 'live';
+  }
+  function isAdultChannel(ch) {
+    if (!ch) return false;
+    if (ch.type === 'adult') return true;
+    return ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
+  }
+  function adultUnlockedNow() { return !!(db && db.settings && db.settings.adultUnlocked); }
+  function normalizeChannelTypes(channels, reclassify) {
+    let n = 0;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i];
+      if (isAdultChannel(c)) { if (c.type !== 'adult') { c.type = 'adult'; n++; } continue; }
+      if (reclassify) { const t = classifyChannelType(c); if (t !== 'adult' && t !== c.type) { c.type = t; n++; } }
+    }
+    return n;
+  }
+  function reclassifyChannels() {
+    const n = normalizeChannelTypes(db.channels, true);
+    save(); return n;
+  }
   function fromSeedChannel(c) {
     return {
       id: c.id || uid('ch'),
@@ -272,6 +304,7 @@
     db.sources = Array.isArray(db.sources) ? db.sources : [];
     db.sources = db.sources.map((s) => Object.assign({ enabled: true, count: 0, status: 'ok', note: '', url: '', type: 'url' }, s));
     for (const s of db.sources) s.count = db.channels.filter((c) => c.sourceId === s.id).length;
+    try { normalizeChannelTypes(db.channels, false); } catch (_) {}
     dbVer++;
   }
 
@@ -389,7 +422,7 @@
       existingNameUrl.add((it.name + '|' + urlKey).toLowerCase());
       fresh.push(fromSeedChannel({
         id: uid('ch'), name: it.name, url: it.url, logo: it.logo || '', group: it.group || 'Sem grupo',
-        type: it.kind || 'live', source: source.name, sourceId: source.id, tvgId: it.tvgId || '',
+        type: classifyChannelType({ name: it.name, url: it.url, group: it.group, type: it.kind || 'live' }), source: source.name, sourceId: source.id, tvgId: it.tvgId || '',
         opts: it.opts || null,
         addedAt: new Date().toISOString(),
       }));
@@ -515,7 +548,7 @@
           fresh.push(fromSeedChannel({
             id: 'ch_' + source.id.slice(-8) + '_' + fresh.length.toString(36),
             name: it.name, url: it.url, logo: it.logo || '', group: it.group || 'Sem grupo',
-            type: it.kind || 'live', source: name, sourceId: source.id, tvgId: it.tvgId || '',
+            type: classifyChannelType({ name: it.name, url: it.url, group: it.group, type: it.kind || 'live' }), source: name, sourceId: source.id, tvgId: it.tvgId || '',
             opts: it.opts || null, addedAt: nowIso,
           }));
         }
@@ -808,10 +841,11 @@
     const status = f.status;
     const list = [];
     for (const c of db.channels) {
-      if (!hasType && c.type === 'adult') continue; // adultos ocultos por padrão
+      const isAd = isAdultChannel(c);
+      if (isAd) { if (!adultUnlockedNow()) continue; if (hasType && f.type !== 'adult') continue; } else if (hasType && c.type !== f.type) continue;
+      if (!hasType && isAd && !adultUnlockedNow()) continue;
       if (hasGroup && c.group !== f.group) continue;
       if (hasCat && tax && tax.catOf(c).cat !== f.cat) continue;
-      if (hasType && c.type !== f.type) continue;
       if (hasSource && c.sourceId !== f.sourceId) continue;
       if (favOnly && !c.favorite) continue;
       if (hasStatus) {
@@ -1615,7 +1649,7 @@
     return db.channels.filter((c) => {
       if (c.blocked) return false;
       if (c.sourceId && !enabledSources.has(c.sourceId)) return false;
-      if (c.type === 'adult' && !f.includeAdult) return false;
+      if (isAdultChannel(c) && !(f.includeAdult && adultUnlockedNow())) return false;
       if (types && !types.includes(c.type)) return false;
       const g = (c.group || '').toLowerCase();
       if (inc.length && !inc.includes(g)) return false;
@@ -2160,10 +2194,11 @@
     };
     $('#exportBtn').onclick = () => {
       const meta = { app: 'iptv-painel-standalone', exportedAt: new Date().toISOString(), version: db.version || 1, settings: db.settings, sources: db.sources, playlists: db.playlists };
+      const safeChannels = db.channels.filter((c) => !isAdultChannel(c));
       const parts = [JSON.stringify(meta).slice(0, -1) + ',"channels":['];
       const CH = 2000;
-      for (let i = 0; i < db.channels.length; i += CH) {
-        const chunk = db.channels.slice(i, i + CH).map((c) => JSON.stringify(c)).join(',');
+      for (let i = 0; i < safeChannels.length; i += CH) {
+        const chunk = safeChannels.slice(i, i + CH).map((c) => JSON.stringify(c)).join(',');
         parts.push((i ? ',' : '') + chunk);
       }
       parts.push(']}');
@@ -2246,6 +2281,7 @@
     openIdb, idbGet, idbSet, idbDel,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
+    classifyChannelType, isAdultChannel, normalizeChannelTypes, reclassifyChannels, adultUnlockedNow,
     refreshBadges, navigate, ensureHls, isHlsUrl, isDirectMedia, isEmbedUrl, toEmbedUrl, copyText,
     confirmDialog, openModal, findAlternatives, getChannel, downloadBlob, downloadBlobObj, logoHtml, statusBadge,
     groupsList, uid, escAttr, sourceTypeBadge, slug, normText, searchKey, nameKey,

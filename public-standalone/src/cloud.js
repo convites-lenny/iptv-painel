@@ -271,7 +271,7 @@
   // ---------- Formato compacto ----------
   function packData() {
     const db = A().db;
-    const channels = db.channels.filter((c) => c.type !== 'adult').map((c) => [
+    const channels = db.channels.filter((c) => !(A().isAdultChannel && A().isAdultChannel(c)) && c.type !== 'adult').map((c) => [
       c.name || '', c.url || '', c.logo || '', c.group || 'Sem grupo', c.type || 'live', c.source || '', c.tvgId || '',
     ]);
     return {
@@ -343,7 +343,7 @@
           } catch (_) {}
           if (window.IPTVServer && window.IPTVServer.saveListToServer) {
             onProgress('Salvando lista no servidor...');
-            await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => c.type !== 'adult'), sourceType: 'catalog', code });
+            await window.IPTVServer.saveListToServer({ id: 'shared-catalog', name: 'Catálogo compartilhado', origin: 'catálogo', channels: chSnapshot.filter((c) => !(A().isAdultChannel && A().isAdultChannel(c)) && c.type !== 'adult'), sourceType: 'catalog', code });
           }
           onProgress('Publicando metadados...');
           await fsWrite('meta', meta, code);
