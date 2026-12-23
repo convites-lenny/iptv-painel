@@ -484,6 +484,13 @@
       state.lastCheck = new Date().toISOString();
       if (!res) { state.meta = null; if (opts.manual) A().toast('Nenhum dado compartilhado publicado ainda.', 'info'); return null; }
       state.meta = res.meta;
+      try {
+        const liteC = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+        if (liteC && !opts.force && !opts.manual && (Number(res.meta.totalChannels) || 0) > 15000) {
+          showDeferredBanner(res.meta);
+          return res.meta;
+        }
+      } catch (_) {}
       const key = `${res.meta.updatedAt}|${res.meta.parts}|${res.meta.totalChannels}`;
       const already = appliedKey() === key;
       if (already && !opts.force) {
@@ -523,6 +530,14 @@
     </div>`;
     el.classList.remove('hidden');
     const vb = $('#cloudBannerView'); if (vb) vb.onclick = () => { A().navigate('canais'); };
+    const hb = $('#cloudBannerHide'); if (hb) hb.onclick = () => { hideBanner(); try { localStorage.setItem(BANNER_DISMISSED_KEY, '1'); } catch (_) {} };
+  }
+  function showDeferredBanner(meta) {
+    const el = $('#cloudBanner'); if (!el) return;
+    const when = meta.updatedAt ? new Date(meta.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    el.innerHTML = `<div class="cloud-banner-inner"><span class="cloud-ico">☁️</span><div class="cloud-txt"><strong>Catálogo compartilhado disponível — ${fmtNum(meta.totalChannels)} canais</strong><span class="small muted">Modo leve: carregamento automático adiado para não travar o celular · publicado em ${esc(when)}</span></div><span style="flex:1"></span><button class="btn btn-sm btn-primary" id="cloudBannerLoad">Carregar agora</button><button class="btn btn-sm btn-ghost" id="cloudBannerHide" title="Ocultar aviso">Ocultar</button></div>`;
+    el.classList.remove('hidden');
+    const lb = $('#cloudBannerLoad'); if (lb) lb.onclick = () => { if (lb) { lb.disabled = true; lb.textContent = 'Carregando...'; } pull({ force: true, manual: true }); };
     const hb = $('#cloudBannerHide'); if (hb) hb.onclick = () => { hideBanner(); try { localStorage.setItem(BANNER_DISMISSED_KEY, '1'); } catch (_) {} };
   }
   function bannerDismissed() { try { return localStorage.getItem(BANNER_DISMISSED_KEY) === '1'; } catch (_) { return false; } }
@@ -615,7 +630,7 @@
   async function boot() {
     try { await window.__IPTV_READY__; } catch (_) {}
     // busca inicial sem bloquear a UI
-    setTimeout(() => { pull({}).catch(() => {}); }, 300);
+    setTimeout(() => { pull({}).catch(() => {}); }, (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) ? 2500 : 300);
   }
   window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, _fsBlocked: fsBlocked, _rtdbGet: rtdbGet, _rtdbGetStr: rtdbGetStr, _rtdbWrite: rtdbWrite, _rtdbPut: rtdbPut, _rtdbDelete: rtdbDelete, CHUNK_BYTES, MAX_PARTS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

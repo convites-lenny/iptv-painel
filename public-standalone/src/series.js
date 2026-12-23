@@ -82,7 +82,7 @@
 
   // ---------- Índice (cache por versão do banco) ----------
   let cache = null;
-  const state = { openKey: null, season: null, query: '' };
+  const state = { openKey: null, season: null, query: '', limit: 0 };
 
   function buildIndex() {
     const A1 = A();
@@ -150,7 +150,7 @@
   // ---------- UI ----------
   function coverHtml(s, cls) {
     const initial = esc((s.name || '?').trim().charAt(0).toUpperCase());
-    if (s.logo) return `<img class="${cls}" src="${esc(s.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="serie-fb ${cls}-fb" style="display:none">${initial}</div>`;
+    if (s.logo) return `<img class="${cls}" src="${esc(s.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="serie-fb ${cls}-fb" style="display:none">${initial}</div>`;
     return `<div class="serie-fb ${cls}-fb">${initial}</div>`;
   }
   function render(view) {
@@ -159,6 +159,19 @@
     const all = allowedSeries(buildIndex().list);
     const q = A().normText(state.query.trim());
     const list = q ? all.filter((s) => A().normText(s.name).includes(q) || A().normText(s.group).includes(q)) : all;
+    const liteS = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const step = liteS ? 24 : 60;
+    const lim = state.limit > 0 ? state.limit : step;
+    const shown = list.slice(0, lim);
+    const cards = shown.map((s) => `<button class="serie-card" data-serie="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
+            <div class="serie-poster">${coverHtml(s, 'serie-img')}
+              <span class="serie-badge">${s.seasonNumbers.length} temp. · ${s.episodeCount} ep.</span>
+            </div>
+            <div class="serie-body"><div class="serie-name">${esc(s.name)}</div><div class="serie-sub">${esc(s.group || '')}</div></div>
+          </button>`).join('');
+    const gridHtml = list.length
+      ? `<div class="series-grid" id="seriesGrid">${cards}</div>${list.length > shown.length ? `<div class="row mt-12" style="justify-content:center"><button class="btn" id="serieMore">Mostrar mais (${fmtNum(list.length - shown.length)} restantes)</button></div>` : ''}`
+      : `<div class="card empty"><h4>${all.length ? 'Nenhuma série encontrada' : 'Nenhuma série na sua lista'}</h4><div class="small">${all.length ? 'Tente outro termo de busca.' : 'Envie uma lista M3U com episódios (ex.: "Serie X S01E02", "Serie X Temporada 1 Ep 2", "Serie X 1x02") em Player → Abrir M3U ou Fontes.'}</div></div>`;
     view.innerHTML = `
       <div class="series-page">
         <div class="card series-head">
@@ -173,17 +186,14 @@
             </div>
           </div>
         </div>
-        ${list.length ? `<div class="series-grid" id="seriesGrid">${list.map((s) => `
-          <button class="serie-card" data-serie="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
-            <div class="serie-poster">${coverHtml(s, 'serie-img')}
-              <span class="serie-badge">${s.seasonNumbers.length} temp. · ${s.episodeCount} ep.</span>
-            </div>
-            <div class="serie-body"><div class="serie-name">${esc(s.name)}</div><div class="serie-sub">${esc(s.group || '')}</div></div>
-          </button>`).join('')}</div>`
-        : `<div class="card empty"><h4>${all.length ? 'Nenhuma série encontrada' : 'Nenhuma série na sua lista'}</h4><div class="small">${all.length ? 'Tente outro termo de busca.' : 'Envie uma lista M3U com episódios (ex.: "Serie X S01E02", "Serie X Temporada 1 Ep 2", "Serie X 1x02") em Player → Abrir M3U ou Fontes.'}</div></div>`}`;
+        ${gridHtml}
+      </div>`;
+    const more = $('#serieMore', view);
+    if (more) more.onclick = () => { state.limit = lim + step; render(view); };
     const inp = $('#serieSearch', view);
     if (inp) inp.addEventListener('input', () => {
       state.query = inp.value;
+      state.limit = 0;
       clearTimeout(render._t);
       render._t = setTimeout(() => {
         const pos = inp.selectionStart; render(view);
@@ -253,12 +263,13 @@
     return `linear-gradient(120deg, ${p[0]}33, ${p[1]}22 55%, transparent)`;
   }
   function open(key, view) {
-    state.openKey = key; state.season = null;
+    state.openKey = key; state.season = null; state.limit = 0;
     if (A().state.route !== 'series') A().navigate('series');
     else { const v = view || $('#view'); if (v) render(v); }
   }
 
   function navCount() {
+    if (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) { const el0 = $('#navSeries'); if (el0) el0.textContent = '—'; return -1; }
     const n = buildIndex().list.length;
     const el = $('#navSeries'); if (el) el.textContent = fmtNum(n);
     return n;

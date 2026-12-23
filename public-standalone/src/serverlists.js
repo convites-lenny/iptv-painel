@@ -324,6 +324,8 @@
         const sig = listSig(meta);
         const existingSrc = A().db.sources.find((s) => s.id === sourceId);
         if (!opts.force && existingSrc && appliedMapNow[meta.id] === sig) { skipped++; continue; }
+        const liteS = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+        if (liteS && !opts.force && Number(meta.channelCount || 0) > 15000) { skipped++; S.status[meta.id] = 'grande (adiada no modo leve)'; continue; }
         try {
           if (opts.onProgress) { try { opts.onProgress({ phase: `Baixando lista "${meta.name}" (${fmtNum(meta.channelCount || 0)} canais)...`, list: meta.name }); } catch (_) {} }
           const { data } = await fetchListData(meta.id);
@@ -574,7 +576,7 @@
     // 1) catálogo compartilhado antigo (shared/meta) — mantido para compatibilidade
     try { await C().pull({}); } catch (_) {}
     // 2) listas no servidor
-    setTimeout(() => { loadPublicLists({}).catch(() => {}); }, 200);
+    setTimeout(() => { loadPublicLists({}).catch(() => {}); }, (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) ? 2500 : 200);
   }
 
   window.IPTVServer = {

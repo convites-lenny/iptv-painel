@@ -417,7 +417,15 @@
       A().ensureHls().then((Hls) => {
         if (token !== S.token) return;
         if (Hls && Hls.isSupported()) {
-          const hls = new Hls({
+          const liteHls = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+          const hls = new Hls(liteHls ? {
+            enableWorker: true, lowLatencyMode: false,
+            maxBufferLength: 14, maxMaxBufferLength: 28, backBufferLength: 12, maxBufferSize: 24 * 1024 * 1024,
+            startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 700000, abrBandWidthFactor: 0.85, abrBandWidthUpFactor: 0.65,
+            liveSyncDuration: 3, liveMaxLatencyDuration: 15, liveDurationInfinity: true, maxFragLookUpTolerance: 0.3,
+            manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
+            manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 2,
+          } : {
             enableWorker: true, lowLatencyMode: false,
             maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30, maxBufferSize: 60 * 1024 * 1024,
             startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 1000000, abrBandWidthFactor: 0.9, abrBandWidthUpFactor: 0.7,
@@ -425,6 +433,8 @@
             manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
             manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3,
           });
+          S.hls = hls;
+          S.qualityManual = -1;
           S.hls = hls;
           S.qualityManual = -1;
           hls.loadSource(ch.url);
@@ -1028,6 +1038,7 @@
         </div>
       </div>`;
 
+    try { if (window.IPTVEpg && window.IPTVEpg.ensureEpgLoaded && !window.IPTVEpg._state.loaded) window.IPTVEpg.ensureEpgLoaded().catch(() => {}); } catch (_) {}
     bindEvents();
     renderSavedPlaylists();
     updateViewLabel();
@@ -1436,7 +1447,8 @@
       v.addEventListener('timeupdate', () => { if (S.metrics) { const now = performance.now(); if (S.metrics.lastTs && !S.rvfcId) { const dt = (now - S.metrics.lastTs) / 1000; if (dt > 0.05) { const f = (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0); if (S.metrics.lastFrames !== undefined) { const df = f - S.metrics.lastFrames; if (df > 0 && dt < 2) S.metrics.fps = df / dt; } S.metrics.lastFrames = f; } } S.metrics.lastTs = now; } });
       v.addEventListener('loadedmetadata', () => { S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null }; });
     }
-    if (typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
+    const liteM = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (!liteM && typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
       const cb = (now, meta) => {
         if (!S.metrics) S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0 };
         const ts = meta && meta.mediaTime !== undefined ? meta.mediaTime : now / 1000;
@@ -1450,7 +1462,7 @@
       try { S.rvfcId = v.requestVideoFrameCallback(cb); } catch (_) {}
     }
     if (S.metricsTimer) clearInterval(S.metricsTimer);
-    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, 1000);
+    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, liteM ? 2500 : 1000);
     updateStatsPanel();
   }
   function openDiagnostics() {

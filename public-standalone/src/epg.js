@@ -335,33 +335,62 @@
     try { localStorage.setItem('iptv-epg-meta-v1', JSON.stringify(meta)); } catch (_) {}
     E.meta = meta; E.updatedAt = meta.updatedAt || Date.now();
   }
-  async function loadEpg() {
+  async function loadEpg(opts) {
     const A1 = A();
-    E.map = new Map(); E.names = new Map();
+    const force = opts && opts.force;
+    E.map = new Map(); E.names = new Map(); E.alias = new Map();
     let meta = null;
     try { meta = await A1.idbGet('epgmeta'); } catch (_) {}
     if (!meta) { try { meta = JSON.parse(localStorage.getItem('iptv-epg-meta-v1') || 'null'); } catch (_) {} }
     E.meta = meta || null; E.updatedAt = meta ? (meta.updatedAt || 0) : 0;
-    try {
-      const all = await new Promise((res, rej) => {
-        A1.openIdb().then((d) => {
-          if (!d) return res([]);
-          let tx; try { tx = d.transaction('epg', 'readonly'); } catch (e) { return rej(e); }
-          const st = tx.objectStore('epg'); const out = [];
-          const rq = st.openCursor();
-          rq.onsuccess = () => { const c = rq.result; if (c) { out.push([c.key, c.value]); c.continue(); } else res(out); };
-          rq.onerror = () => rej(rq.error);
-        }).catch(rej);
-      });
-      for (const [k, v] of all) {
-        if (!v) continue;
-        E.map.set(k, v.p || []);
-        if (v.n) E.names.set(norm(v.n), k);
-      }
-    } catch (_) {}
-    refreshPlayerEpg();
+    const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (lite && !force) { E.loaded = false; return E.meta; }
+    await loadEpgEntries(force);
     return E.meta;
   }
+  async function loadEpgEntries(force) {
+    if (E.loading) return E.loading;
+    E.loading = (async () => {
+      const A1 = A();
+      const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+      const maxKeys = lite ? 1500 : 20000;
+      E.map = new Map(); E.names = new Map(); E.alias = new Map();
+      let keys = 0;
+      try {
+        await new Promise((res) => {
+          A1.openIdb().then((d) => {
+            if (!d) return res();
+            let tx; try { tx = d.transaction('epg', 'readonly'); } catch (e) { return res(); }
+            const st = tx.objectStore('epg');
+            const rq = st.openCursor();
+            let batch = 0;
+            rq.onsuccess = () => {
+              const c = rq.result;
+              if (!c) return res();
+              if (keys < maxKeys) {
+                const v = c.value;
+                if (v) {
+                  const k = c.key;
+                  E.map.set(k, v.p || []);
+                  const nm = norm(v.n || k); if (nm) E.names.set(nm, k);
+                  if (nm) E.alias.set(compactKey(v.n || k), k);
+                  keys++;
+                }
+              }
+              batch++;
+              if (batch % 400 === 0) { setTimeout(() => { try { c.continue(); } catch (_) { res(); } }, 0); } else { try { c.continue(); } catch (_) { res(); } }
+            };
+            rq.onerror = () => res();
+          }).catch(() => res());
+        });
+      } catch (_) {}
+      E.truncated = false;
+      refreshPlayerEpg();
+      return keys;
+    })();
+    try { const n = await E.loading; E.loaded = true; return n; } finally { E.loading = null; }
+  }
+
   function storeFromXmltv(parsed) {
     const entries = {};
     const nameByKey = {};
@@ -520,6 +549,7 @@
     E.timer = setInterval(() => { try { updateNowPlayingEpg(); const p = $('#pvGroups'); if (p && window.IPTVPlayer && window.IPTVPlayer._state.mounted) window.IPTVPlayer.renderSide && window.IPTVPlayer.renderSide(true); } catch (_) {} }, 30000);
   }
   function openGuide() {
+    if (!E.loaded && E.meta) { loadEpgEntries().then(() => openGuide()); return; }
     const channels = A().db.channels.filter((c) => c.type !== 'adult' && resolveKey(c));
     const at = Date.now();
     const rows = channels.slice(0, 400).map((c) => {
@@ -714,11 +744,12 @@
   async function boot() {
     try { await window.__IPTV_READY__; } catch (_) {}
     await loadEpg().catch(() => {});
+    setTimeout(() => { if (E.meta && !E.loaded) loadEpgEntries().catch(() => {}); }, 3500);
     startEpgTicker();
   }
   window.IPTVEpg = {
     parseXmltv, parseXmltvDate, parseXtreamDate, decodeXmlBytes, isGzipBytes, exampleXmltv, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
-    updateNowPlayingEpg, openGuide, openEpgImportModal, appendToConfig, refreshEpgCard, xtreamStreamId,
+    updateNowPlayingEpg, openGuide, openEpgImportModal, loadEpgEntries, ensureEpgLoaded: loadEpgEntries, appendToConfig, refreshEpgCard, xtreamStreamId,
     taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups },
     meta: { inferQuality, inferCountry, inferYear, inferDuration, metaFor, metaBadgesHtml, COUNTRY },
     _state: E,

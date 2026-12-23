@@ -14,7 +14,13 @@
   ];
   const ADULT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
   function isAdultText(name, group, url) { return ADULT_RE.test(String(group || '') + ' ' + String(name || '') + ' ' + String(url || '')); }
-  function isAdult(ch) { return !!ch && (ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url)); }
+  function isAdult(ch) {
+    if (!ch) return false;
+    if (ch._ad !== undefined) return ch._ad;
+    const v = ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url);
+    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return v;
+  }
   function adultUnlocked() { const st = A().db && A().db.settings; return !!(st && st.adultUnlocked) && activeProfile().id === 'adulto' && !activeProfile().kids; }
   function lockAdult() { if (A().db && A().db.settings && A().db.settings.adultUnlocked) { A().db.settings.adultUnlocked = false; A().save(); } }
   async function ensureAdultUnlocked() {
@@ -71,8 +77,14 @@
     }
     return true;
   }
+  let visCache = { key: '', list: null };
   function visibleChannels() {
-    return A().db.channels.filter(allows);
+    const A1 = A();
+    const key = A1.version + '|' + (adultUnlocked() ? 1 : 0) + '|' + activeProfile().id + '|' + A1.db.channels.length;
+    if (visCache.key === key && visCache.list) return visCache.list;
+    const list = A1.db.channels.filter(allows);
+    visCache = { key, list };
+    return list;
   }
 
   // ---------- Histórico ----------
@@ -105,7 +117,7 @@
   }
 
   // ---------- Cards / fileiras ----------
-  function logoSrc(ch) { return ch.logo ? `<img src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>`; }
+  function logoSrc(ch) { return ch.logo ? `<img src="${esc(ch.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>`; }
   function cardHtml(ch, opts = {}) {
     const pct = opts.pct || 0;
     return `<button class="home-card" data-play="${esc(ch.id)}" title="${esc(ch.name)}" aria-label="Assistir ${esc(ch.name)}">
@@ -134,7 +146,7 @@
   }
   function rowHtml(title, items, opts = {}) {
     if (!items.length && !opts.always) return '';
-    const max = opts.limit || homeState.rowLimit;
+    const max = (window.IPTVLite && window.IPTVLite.isLite()) ? Math.min(opts.limit || homeState.rowLimit, 12) : (opts.limit || homeState.rowLimit);
     const cards = items.slice(0, max).map((it) => cardHtml(it.ch || it, { pct: it.pos && it.ch && it.ch.type !== 'live' && opts.showProgress ? (it.pos / 600) * 100 : 0, sub: opts.subFn ? opts.subFn(it) : '' })).join('');
     return `<section class="home-row" data-row="${esc(opts.key || title)}">
       <div class="home-row-head"><h3>${esc(title)}</h3><span class="count">${fmtNum(items.length)}</span><span class="spacer"></span>${items.length > max ? `<button class="home-more" data-more="${esc(opts.key || title)}">Ver mais (${fmtNum(items.length - max)})</button>` : ''}${opts.viewAll ? `<button class="home-more" data-viewall="${esc(opts.viewAll.type || '')}|${esc(opts.viewAll.group || '')}|${esc(opts.viewAll.title || '')}">Ver todos</button>` : ''}</div>
@@ -165,7 +177,7 @@
     const onboardDone = !!db.settings.onboardingDone;
     let serieList = [];
     try {
-      if (window.IPTVSeries) {
+      if (window.IPTVSeries && !(window.IPTVLite && window.IPTVLite.isLite())) {
         const allS = window.IPTVSeries.buildIndex().list;
         serieList = allS.filter((sr) => {
           for (const arr of sr.seasons.values()) for (const e of arr) if (allows(e.ch)) return true;
@@ -176,18 +188,22 @@
 
     const taxOfRow = (window.IPTVEpg && window.IPTVEpg.taxonomy) ? window.IPTVEpg.taxonomy : null;
     const ROW_CAT = { noticias: 'Notícias', esportes: 'Esportes', filmes: 'Filmes', series: 'Séries', infantil: 'Infantil', documentarios: 'Documentários', musica: 'Música', religioso: 'Religião', variedades: 'Variedades' };
+    const liteHome = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const buckets = new Map();
+    if (taxOfRow && taxOfRow.catOf) {
+      for (let i = 0; i < allowed.length; i++) {
+        const c = allowed[i];
+        const cat = taxOfRow.catOf(c).cat;
+        let arr = buckets.get(cat);
+        if (!arr) { arr = []; buckets.set(cat, arr); }
+        if (arr.length < 80) arr.push(c);
+      }
+    }
     const catRows = CATEGORY_ROWS.map((cat) => {
-      const items = allowed.filter((c) => {
-        if (taxOfRow && ROW_CAT[cat.key]) {
-          const cc = taxOfRow.catOf(c);
-          if (cc.cat === ROW_CAT[cat.key]) return true;
-          if (cat.type && c.type === cat.type) return true;
-          return false;
-        }
-        if (cat.type && c.type !== cat.type) return false;
-        if (cat.key === 'infantil' && !KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) return false;
-        return cat.re.test((c.group || '') + ' ' + (c.name || ''));
-      }).slice(0, 60);
+      if (liteHome && ['religioso', 'variedades', 'documentarios', 'musica'].includes(cat.key)) return '';
+      let items;
+      if (taxOfRow && ROW_CAT[cat.key]) items = (buckets.get(ROW_CAT[cat.key]) || []).slice(0, liteHome ? 12 : 60);
+      else items = allowed.filter((c) => cat.re.test((c.group || '') + ' ' + (c.name || ''))).slice(0, liteHome ? 12 : 60);
       if (cat.key === 'filmes' && items.length < 4 && movies.length) return rowHtml(cat.title, movies, { key: cat.key, viewAll: { type: 'movie', title: cat.title } });
       if (cat.key === 'series') return '';
       if (profile.kids && cat.key !== 'infantil') return '';
@@ -238,7 +254,7 @@
           ${rowHtml('Favoritos', favs, { key: 'favs', viewAll: { title: 'Favoritos' } })}
           ${profile.kids ? '' : rowHtml('Canais ao vivo', live, { key: 'live', viewAll: { type: 'live', title: 'Canais ao vivo' } })}
           ${profile.kids ? '' : rowHtml('Filmes', movies, { key: 'movies', viewAll: { type: 'movie', title: 'Filmes' } })}
-          ${profile.kids ? '' : seriesRowHtml(serieList)}
+          ${profile.kids ? '' : (serieList.length ? seriesRowHtml(serieList) : (window.IPTVLite && window.IPTVLite.isLite() ? '<section class="home-row" data-row="series"><div class="home-row-head"><h3>Séries</h3><span class="spacer"></span><button class="home-more" data-go="series">Abrir séries →</button></div></section>' : ''))}
           ${catRows}
           ${!allowed.length ? `<div class="card empty"><h4>Nenhum canal disponível</h4><div class="small">Vá em <strong>Player → Abrir M3U</strong> ou <strong>Fontes</strong> para importar sua lista.</div></div>` : ''}
         </div>

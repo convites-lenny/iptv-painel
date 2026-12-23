@@ -1013,6 +1013,42 @@ body.tv-mode .tv-cat { font-size: 15px; padding: 9px 16px; }
 .pv-epg-guide { pointer-events: auto; margin-top: 5px; background: rgba(255, 111, 97, .18); border: 1px solid rgba(255, 138, 122, .45); color: #ffe1d8; border-radius: 7px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
 .pv-epg-guide:hover { background: rgba(255, 111, 97, .32); }
 
+/* ---------- Lenny TV — Modo leve (mobile) + tela de erro ---------- */
+html.lite-mode *, html.lite-mode *::before, html.lite-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.lite-mode body { background: #120a13 !important; }
+html.lite-mode .card, html.lite-mode .home-card, html.lite-mode .serie-card, html.lite-mode .tv-card { background-image: none !important; }
+html.lite-mode .pv-stage, html.lite-mode .home-hero, html.lite-mode .serie-hero, html.lite-mode .tv-hero { background-image: none !important; }
+html.lite-mode .home-row, html.lite-mode .serie-card, html.lite-mode .tv-card { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+html.lite-mode img { content-visibility: auto; }
+img { decoding: async; }
+.lite-only { display: none; }
+html.lite-mode .lite-only { display: inline-flex; }
+.fatal-screen, #fatalScreen { position: fixed; inset: 0; z-index: 9999; background: rgba(10, 5, 12, .96); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.fatal-card { max-width: 460px; width: 100%; background: #241528; border: 1px solid var(--border-2, #5e3767); border-radius: 18px; padding: 26px 22px; text-align: center; color: #fbeef2; }
+.fatal-ico { font-size: 40px; margin-bottom: 8px; }
+.fatal-card h2 { margin: 0 0 8px; font-size: 20px; }
+.fatal-msg { color: #cdb2c0; font-size: 13.5px; line-height: 1.6; }
+.fatal-detail { margin-top: 10px; font-size: 11.5px; color: #ffb3c1; background: rgba(255, 77, 109, .12); border: 1px solid rgba(255, 77, 109, .35); border-radius: 10px; padding: 8px 10px; word-break: break-word; }
+.fatal-actions { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+.fatal-actions .btn { min-height: 44px; padding: 10px 16px; }
+.pv-lite-flag { display: none; }
+html.lite-mode .pv-lite-flag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 20px; background: rgba(52, 211, 153, .15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, .4); }
+@media (max-width: 860px) {
+  .home-row { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+}
+
+#liteCard .row { flex-wrap: wrap; }
+#liteCard .select { max-width: 100%; min-width: 0; flex: 1 1 100%; width: 100% !important; }
+#liteCard .btn { flex: 1 1 auto; }
+@media (max-width: 860px) { #liteCard .badge { white-space: normal; } }
+
 </style>
 </head>
 <body>
@@ -2158,7 +2194,7 @@ window.IPTVParsers = {
   }
 
   function defaultSettings() {
-    return { concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
+    return { liteMode: null, concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
   }
 
   const ADULT_TXT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
@@ -2176,8 +2212,10 @@ window.IPTVParsers = {
   }
   function isAdultChannel(ch) {
     if (!ch) return false;
-    if (ch.type === 'adult') return true;
-    return ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
+    if (ch._ad !== undefined) return ch._ad;
+    const v = ch.type === 'adult' || ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
+    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return v;
   }
   function adultUnlockedNow() { return !!(db && db.settings && db.settings.adultUnlocked); }
   function normalizeChannelTypes(channels, reclassify) {
@@ -2227,7 +2265,7 @@ window.IPTVParsers = {
     return { version: 1, settings: defaultSettings(), sources, channels, playlists: [] };
   }
 
-  function hydrateDb(data) {
+  async function hydrateDb(data) {
     db = data;
     db.settings = Object.assign(defaultSettings(), db.settings || {});
     if (!db.settings.player || typeof db.settings.player !== 'object') db.settings.player = defaultSettings().player;
@@ -2235,8 +2273,23 @@ window.IPTVParsers = {
     db.channels = Array.isArray(db.channels) ? db.channels : [];
     db.sources = Array.isArray(db.sources) ? db.sources : [];
     db.sources = db.sources.map((s) => Object.assign({ enabled: true, count: 0, status: 'ok', note: '', url: '', type: 'url' }, s));
-    for (const s of db.sources) s.count = db.channels.filter((c) => c.sourceId === s.id).length;
-    try { normalizeChannelTypes(db.channels, false); } catch (_) {}
+    const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const raw = db.channels;
+    const mapped = new Array(raw.length);
+    const CH = lite ? 4000 : 12000;
+    for (let i = 0; i < raw.length; i += CH) {
+      const end = Math.min(raw.length, i + CH);
+      for (let j = i; j < end; j++) {
+        const c = fromSeedChannel(raw[j]);
+        try { if (isAdultChannel(c)) c.type = 'adult'; } catch (_) {}
+        mapped[j] = c;
+      }
+      if (end < raw.length) await new Promise((r) => setTimeout(r, 0));
+    }
+    db.channels = mapped;
+    const counts = new Map();
+    for (let i = 0; i < db.channels.length; i++) counts.set(db.channels[i].sourceId, (counts.get(db.channels[i].sourceId) || 0) + 1);
+    for (const s2 of db.sources) s2.count = counts.get(s2.id) || 0;
     dbVer++;
   }
 
@@ -2253,7 +2306,7 @@ window.IPTVParsers = {
       } catch (_) { loaded = null; }
     }
     if (loaded && Array.isArray(loaded.channels) && Array.isArray(loaded.sources)) {
-      hydrateDb(loaded);
+      await hydrateDb(loaded);
     } else {
       db = seedDb();
       try {
@@ -2267,6 +2320,85 @@ window.IPTVParsers = {
       const existing = await idbGet('db').catch(() => null);
       if (!existing) await saveNow();
     }
+  }
+  async function loadDbAsync() {
+    let loaded = null;
+    try {
+      loaded = await idbGet('db');
+      if (loaded) idbOk = true;
+    } catch (_) { loaded = null; }
+    if (loaded && loaded._chunked) {
+      // canais gravados em blocos (db_ch_0..N) — leitura em partes para não bloquear a thread
+      const total = Math.max(0, Number(loaded._chunks) || 0);
+      const chans = [];
+      for (let i = 0; i < total; i++) {
+        try {
+          const part = await idbGet('db_ch_' + i);
+          if (Array.isArray(part)) for (let j = 0; j < part.length; j += 5000) {
+            Array.prototype.push.apply(chans, part.slice(j, j + 5000));
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      loaded.channels = chans;
+      delete loaded._chunked;
+    }
+    if (!loaded) {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) { loaded = null; }
+    }
+    if (loaded && Array.isArray(loaded.channels) && Array.isArray(loaded.sources)) {
+      await hydrateDb(loaded);
+    } else {
+      db = seedDb();
+      try {
+        const sraw = localStorage.getItem(SETTINGS_KEY);
+        if (sraw) db.settings = Object.assign(db.settings, JSON.parse(sraw));
+      } catch (_) {}
+      await saveNow();
+    }
+    // migração: se havia dados só no localStorage e o IndexedDB está disponível, persiste lá
+    if (!idbOk) {
+      const existing = await idbGet('db').catch(() => null);
+      if (!existing) await saveNow();
+    }
+  }
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    const snapshot = db;
+    if (!snapshot) return Promise.resolve();
+    dbVer++;
+    savePromise = (async () => {
+      let ok = false;
+      try {
+        if (snapshot.channels.length > 6000) {
+          // grava em blocos de 8000 canais (leitura/escrita sem long task no celular)
+          const CH = 8000;
+          const total = Math.ceil(snapshot.channels.length / CH);
+          for (let i = 0; i < total; i++) {
+            await idbSet('db_ch_' + i, snapshot.channels.slice(i * CH, (i + 1) * CH));
+            if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0));
+          }
+          const prevChunks = Number(snapshot._chunks) || 0;
+          for (let i = total; i < prevChunks; i++) { try { await idbDel('db_ch_' + i); } catch (_) {} }
+          const meta = Object.assign({}, snapshot, { channels: [], _chunked: true, _chunks: total, channelCount: snapshot.channels.length });
+          await idbSet('db', meta);
+          try { snapshot._chunks = total; } catch (_) {}
+        } else {
+          if (snapshot._chunks) { for (let i = 0; i < snapshot._chunks; i++) { try { await idbDel('db_ch_' + i); } catch (_) {} } snapshot._chunks = 0; }
+          await idbSet('db', snapshot);
+        }
+        ok = true; idbOk = true;
+      } catch (_) { ok = false; }
+      if (!ok) {
+        try { if (snapshot.channels.length <= 5000) localStorage.setItem(DB_KEY, JSON.stringify(snapshot)); else warnStorageOnce(); } catch (_) { warnStorageOnce(); }
+      }
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(snapshot.settings || {})); } catch (_) {}
+    })();
+    return savePromise;
   }
   function saveNow() {
     clearTimeout(saveTimer); saveTimer = null;
@@ -4114,6 +4246,7 @@ window.IPTVParsers = {
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }
     if (window.IPTVAI && window.IPTVAI.appendToConfig) { try { window.IPTVAI.appendToConfig(view); } catch (_) {} }
     if (window.IPTVEpg && window.IPTVEpg.appendToConfig) { try { window.IPTVEpg.appendToConfig(view); } catch (_) {} }
+    if (window.IPTVLite && window.IPTVLite.appendToConfig) { try { window.IPTVLite.appendToConfig(view); } catch (_) {} }
     $('#setForm').onsubmit = (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
@@ -4182,7 +4315,14 @@ window.IPTVParsers = {
 
   // ---------- Boot ----------
   async function init() {
-    try { await loadDbAsync(); } catch (e) { if (!db) db = seedDb(); }
+    try { window.__bootStart = Date.now(); } catch (_) {}
+    try {
+      await Promise.race([loadDbAsync(), new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo esgotado ao carregar os dados locais (15s).')), 15000))]);
+    } catch (e) {
+      if (!db) { try { db = seedDb(); } catch (_) { db = { version: 1, settings: defaultSettings(), sources: [], channels: [], playlists: [] }; } }
+      try { if (window.IPTVLite && window.IPTVLite.showFatal) window.IPTVLite.showFatal('Não foi possível carregar seus dados locais', e); } catch (_) {}
+    }
+    try { if (window.IPTVLite && window.IPTVLite.apply) window.IPTVLite.apply(); } catch (_) {}
     const view = $('#view');
     state.view = view;
     refreshBadges();
@@ -4210,7 +4350,7 @@ window.IPTVParsers = {
     buildM3UParts, buildTXTParts, addItemsAsSource, parseContent: P.parseContent, detectKind: P.detectKind, toSVG: QR.toSVG,
     startCheck, openPlayer, openPlaylistDetail, openChannelModal, seedDb, fromSeedChannel,
     importBlobSmart, openImportProgress, flushSave, loadDbAsync,
-    openIdb, idbGet, idbSet, idbDel,
+    openIdb, idbGet, idbSet, idbDel, defaultSettings, hydrateDb,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
     classifyChannelType, isAdultChannel, normalizeChannelTypes, reclassifyChannels, adultUnlockedNow,
@@ -4645,7 +4785,15 @@ window.IPTVParsers = {
       A().ensureHls().then((Hls) => {
         if (token !== S.token) return;
         if (Hls && Hls.isSupported()) {
-          const hls = new Hls({
+          const liteHls = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+          const hls = new Hls(liteHls ? {
+            enableWorker: true, lowLatencyMode: false,
+            maxBufferLength: 14, maxMaxBufferLength: 28, backBufferLength: 12, maxBufferSize: 24 * 1024 * 1024,
+            startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 700000, abrBandWidthFactor: 0.85, abrBandWidthUpFactor: 0.65,
+            liveSyncDuration: 3, liveMaxLatencyDuration: 15, liveDurationInfinity: true, maxFragLookUpTolerance: 0.3,
+            manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
+            manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 2,
+          } : {
             enableWorker: true, lowLatencyMode: false,
             maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30, maxBufferSize: 60 * 1024 * 1024,
             startLevel: -1, capLevelToPlayerSize: true, abrEwmaDefaultEstimate: 1000000, abrBandWidthFactor: 0.9, abrBandWidthUpFactor: 0.7,
@@ -4653,6 +4801,8 @@ window.IPTVParsers = {
             manifestLoadingTimeOut: 10000, fragLoadingTimeOut: 16000,
             manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3,
           });
+          S.hls = hls;
+          S.qualityManual = -1;
           S.hls = hls;
           S.qualityManual = -1;
           hls.loadSource(ch.url);
@@ -5256,6 +5406,7 @@ window.IPTVParsers = {
         </div>
       </div>`;
 
+    try { if (window.IPTVEpg && window.IPTVEpg.ensureEpgLoaded && !window.IPTVEpg._state.loaded) window.IPTVEpg.ensureEpgLoaded().catch(() => {}); } catch (_) {}
     bindEvents();
     renderSavedPlaylists();
     updateViewLabel();
@@ -5664,7 +5815,8 @@ window.IPTVParsers = {
       v.addEventListener('timeupdate', () => { if (S.metrics) { const now = performance.now(); if (S.metrics.lastTs && !S.rvfcId) { const dt = (now - S.metrics.lastTs) / 1000; if (dt > 0.05) { const f = (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0); if (S.metrics.lastFrames !== undefined) { const df = f - S.metrics.lastFrames; if (df > 0 && dt < 2) S.metrics.fps = df / dt; } S.metrics.lastFrames = f; } } S.metrics.lastTs = now; } });
       v.addEventListener('loadedmetadata', () => { S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0, lastTs: 0, lastQ: null }; });
     }
-    if (typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
+    const liteM = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (!liteM && typeof v.requestVideoFrameCallback === 'function' && !S.rvfcId) {
       const cb = (now, meta) => {
         if (!S.metrics) S.metrics = { stalls: 0, bufferMs: 0, stallStart: 0, fps: 0, frames: 0 };
         const ts = meta && meta.mediaTime !== undefined ? meta.mediaTime : now / 1000;
@@ -5678,7 +5830,7 @@ window.IPTVParsers = {
       try { S.rvfcId = v.requestVideoFrameCallback(cb); } catch (_) {}
     }
     if (S.metricsTimer) clearInterval(S.metricsTimer);
-    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, 1000);
+    S.metricsTimer = setInterval(() => { if (S.mounted) updateStatsPanel(); }, liteM ? 2500 : 1000);
     updateStatsPanel();
   }
   function openDiagnostics() {
@@ -6457,6 +6609,13 @@ window.IPTVParsers = {
       state.lastCheck = new Date().toISOString();
       if (!res) { state.meta = null; if (opts.manual) A().toast('Nenhum dado compartilhado publicado ainda.', 'info'); return null; }
       state.meta = res.meta;
+      try {
+        const liteC = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+        if (liteC && !opts.force && !opts.manual && (Number(res.meta.totalChannels) || 0) > 15000) {
+          showDeferredBanner(res.meta);
+          return res.meta;
+        }
+      } catch (_) {}
       const key = `${res.meta.updatedAt}|${res.meta.parts}|${res.meta.totalChannels}`;
       const already = appliedKey() === key;
       if (already && !opts.force) {
@@ -6496,6 +6655,14 @@ window.IPTVParsers = {
     </div>`;
     el.classList.remove('hidden');
     const vb = $('#cloudBannerView'); if (vb) vb.onclick = () => { A().navigate('canais'); };
+    const hb = $('#cloudBannerHide'); if (hb) hb.onclick = () => { hideBanner(); try { localStorage.setItem(BANNER_DISMISSED_KEY, '1'); } catch (_) {} };
+  }
+  function showDeferredBanner(meta) {
+    const el = $('#cloudBanner'); if (!el) return;
+    const when = meta.updatedAt ? new Date(meta.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    el.innerHTML = `<div class="cloud-banner-inner"><span class="cloud-ico">☁️</span><div class="cloud-txt"><strong>Catálogo compartilhado disponível — ${fmtNum(meta.totalChannels)} canais</strong><span class="small muted">Modo leve: carregamento automático adiado para não travar o celular · publicado em ${esc(when)}</span></div><span style="flex:1"></span><button class="btn btn-sm btn-primary" id="cloudBannerLoad">Carregar agora</button><button class="btn btn-sm btn-ghost" id="cloudBannerHide" title="Ocultar aviso">Ocultar</button></div>`;
+    el.classList.remove('hidden');
+    const lb = $('#cloudBannerLoad'); if (lb) lb.onclick = () => { if (lb) { lb.disabled = true; lb.textContent = 'Carregando...'; } pull({ force: true, manual: true }); };
     const hb = $('#cloudBannerHide'); if (hb) hb.onclick = () => { hideBanner(); try { localStorage.setItem(BANNER_DISMISSED_KEY, '1'); } catch (_) {} };
   }
   function bannerDismissed() { try { return localStorage.getItem(BANNER_DISMISSED_KEY) === '1'; } catch (_) { return false; } }
@@ -6588,7 +6755,7 @@ window.IPTVParsers = {
   async function boot() {
     try { await window.__IPTV_READY__; } catch (_) {}
     // busca inicial sem bloquear a UI
-    setTimeout(() => { pull({}).catch(() => {}); }, 300);
+    setTimeout(() => { pull({}).catch(() => {}); }, (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) ? 2500 : 300);
   }
   window.IPTVCloud = { publish, pull, fetchShared, state, adminCode, setAdminCode, cloudCardHtml, bindCloudUI, refreshCloudUI, appendToConfig, CFG, _applyShared: applyShared, _packData: packData, _unpackPayload: unpackPayload, _decodeDoc: decodeDoc, _encodeDoc: encodeDoc, _fsWrite: fsWrite, _fsPatch: fsPatch, _fsGet: fsGet, _deleteDoc: deleteDoc, _encodePayload: encodePayload, _decodePayload: decodePayload, _chunkBytes: chunkStringBytes, _mapLimit: mapLimit, _hasCompression: () => hasCompression, _fsBlocked: fsBlocked, _rtdbGet: rtdbGet, _rtdbGetStr: rtdbGetStr, _rtdbWrite: rtdbWrite, _rtdbPut: rtdbPut, _rtdbDelete: rtdbDelete, CHUNK_BYTES, MAX_PARTS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -6923,6 +7090,8 @@ window.IPTVParsers = {
         const sig = listSig(meta);
         const existingSrc = A().db.sources.find((s) => s.id === sourceId);
         if (!opts.force && existingSrc && appliedMapNow[meta.id] === sig) { skipped++; continue; }
+        const liteS = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+        if (liteS && !opts.force && Number(meta.channelCount || 0) > 15000) { skipped++; S.status[meta.id] = 'grande (adiada no modo leve)'; continue; }
         try {
           if (opts.onProgress) { try { opts.onProgress({ phase: `Baixando lista "${meta.name}" (${fmtNum(meta.channelCount || 0)} canais)...`, list: meta.name }); } catch (_) {} }
           const { data } = await fetchListData(meta.id);
@@ -7173,7 +7342,7 @@ window.IPTVParsers = {
     // 1) catálogo compartilhado antigo (shared/meta) — mantido para compatibilidade
     try { await C().pull({}); } catch (_) {}
     // 2) listas no servidor
-    setTimeout(() => { loadPublicLists({}).catch(() => {}); }, 200);
+    setTimeout(() => { loadPublicLists({}).catch(() => {}); }, (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) ? 2500 : 200);
   }
 
   window.IPTVServer = {
@@ -7202,7 +7371,13 @@ window.IPTVParsers = {
   ];
   const ADULT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
   function isAdultText(name, group, url) { return ADULT_RE.test(String(group || '') + ' ' + String(name || '') + ' ' + String(url || '')); }
-  function isAdult(ch) { return !!ch && (ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url)); }
+  function isAdult(ch) {
+    if (!ch) return false;
+    if (ch._ad !== undefined) return ch._ad;
+    const v = ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url);
+    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return v;
+  }
   function adultUnlocked() { const st = A().db && A().db.settings; return !!(st && st.adultUnlocked) && activeProfile().id === 'adulto' && !activeProfile().kids; }
   function lockAdult() { if (A().db && A().db.settings && A().db.settings.adultUnlocked) { A().db.settings.adultUnlocked = false; A().save(); } }
   async function ensureAdultUnlocked() {
@@ -7259,8 +7434,14 @@ window.IPTVParsers = {
     }
     return true;
   }
+  let visCache = { key: '', list: null };
   function visibleChannels() {
-    return A().db.channels.filter(allows);
+    const A1 = A();
+    const key = A1.version + '|' + (adultUnlocked() ? 1 : 0) + '|' + activeProfile().id + '|' + A1.db.channels.length;
+    if (visCache.key === key && visCache.list) return visCache.list;
+    const list = A1.db.channels.filter(allows);
+    visCache = { key, list };
+    return list;
   }
 
   // ---------- Histórico ----------
@@ -7293,7 +7474,7 @@ window.IPTVParsers = {
   }
 
   // ---------- Cards / fileiras ----------
-  function logoSrc(ch) { return ch.logo ? `<img src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>`; }
+  function logoSrc(ch) { return ch.logo ? `<img src="${esc(ch.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>` : `<span class="fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</span>`; }
   function cardHtml(ch, opts = {}) {
     const pct = opts.pct || 0;
     return `<button class="home-card" data-play="${esc(ch.id)}" title="${esc(ch.name)}" aria-label="Assistir ${esc(ch.name)}">
@@ -7322,7 +7503,7 @@ window.IPTVParsers = {
   }
   function rowHtml(title, items, opts = {}) {
     if (!items.length && !opts.always) return '';
-    const max = opts.limit || homeState.rowLimit;
+    const max = (window.IPTVLite && window.IPTVLite.isLite()) ? Math.min(opts.limit || homeState.rowLimit, 12) : (opts.limit || homeState.rowLimit);
     const cards = items.slice(0, max).map((it) => cardHtml(it.ch || it, { pct: it.pos && it.ch && it.ch.type !== 'live' && opts.showProgress ? (it.pos / 600) * 100 : 0, sub: opts.subFn ? opts.subFn(it) : '' })).join('');
     return `<section class="home-row" data-row="${esc(opts.key || title)}">
       <div class="home-row-head"><h3>${esc(title)}</h3><span class="count">${fmtNum(items.length)}</span><span class="spacer"></span>${items.length > max ? `<button class="home-more" data-more="${esc(opts.key || title)}">Ver mais (${fmtNum(items.length - max)})</button>` : ''}${opts.viewAll ? `<button class="home-more" data-viewall="${esc(opts.viewAll.type || '')}|${esc(opts.viewAll.group || '')}|${esc(opts.viewAll.title || '')}">Ver todos</button>` : ''}</div>
@@ -7353,7 +7534,7 @@ window.IPTVParsers = {
     const onboardDone = !!db.settings.onboardingDone;
     let serieList = [];
     try {
-      if (window.IPTVSeries) {
+      if (window.IPTVSeries && !(window.IPTVLite && window.IPTVLite.isLite())) {
         const allS = window.IPTVSeries.buildIndex().list;
         serieList = allS.filter((sr) => {
           for (const arr of sr.seasons.values()) for (const e of arr) if (allows(e.ch)) return true;
@@ -7364,18 +7545,22 @@ window.IPTVParsers = {
 
     const taxOfRow = (window.IPTVEpg && window.IPTVEpg.taxonomy) ? window.IPTVEpg.taxonomy : null;
     const ROW_CAT = { noticias: 'Notícias', esportes: 'Esportes', filmes: 'Filmes', series: 'Séries', infantil: 'Infantil', documentarios: 'Documentários', musica: 'Música', religioso: 'Religião', variedades: 'Variedades' };
+    const liteHome = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const buckets = new Map();
+    if (taxOfRow && taxOfRow.catOf) {
+      for (let i = 0; i < allowed.length; i++) {
+        const c = allowed[i];
+        const cat = taxOfRow.catOf(c).cat;
+        let arr = buckets.get(cat);
+        if (!arr) { arr = []; buckets.set(cat, arr); }
+        if (arr.length < 80) arr.push(c);
+      }
+    }
     const catRows = CATEGORY_ROWS.map((cat) => {
-      const items = allowed.filter((c) => {
-        if (taxOfRow && ROW_CAT[cat.key]) {
-          const cc = taxOfRow.catOf(c);
-          if (cc.cat === ROW_CAT[cat.key]) return true;
-          if (cat.type && c.type === cat.type) return true;
-          return false;
-        }
-        if (cat.type && c.type !== cat.type) return false;
-        if (cat.key === 'infantil' && !KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) return false;
-        return cat.re.test((c.group || '') + ' ' + (c.name || ''));
-      }).slice(0, 60);
+      if (liteHome && ['religioso', 'variedades', 'documentarios', 'musica'].includes(cat.key)) return '';
+      let items;
+      if (taxOfRow && ROW_CAT[cat.key]) items = (buckets.get(ROW_CAT[cat.key]) || []).slice(0, liteHome ? 12 : 60);
+      else items = allowed.filter((c) => cat.re.test((c.group || '') + ' ' + (c.name || ''))).slice(0, liteHome ? 12 : 60);
       if (cat.key === 'filmes' && items.length < 4 && movies.length) return rowHtml(cat.title, movies, { key: cat.key, viewAll: { type: 'movie', title: cat.title } });
       if (cat.key === 'series') return '';
       if (profile.kids && cat.key !== 'infantil') return '';
@@ -7426,7 +7611,7 @@ window.IPTVParsers = {
           ${rowHtml('Favoritos', favs, { key: 'favs', viewAll: { title: 'Favoritos' } })}
           ${profile.kids ? '' : rowHtml('Canais ao vivo', live, { key: 'live', viewAll: { type: 'live', title: 'Canais ao vivo' } })}
           ${profile.kids ? '' : rowHtml('Filmes', movies, { key: 'movies', viewAll: { type: 'movie', title: 'Filmes' } })}
-          ${profile.kids ? '' : seriesRowHtml(serieList)}
+          ${profile.kids ? '' : (serieList.length ? seriesRowHtml(serieList) : (window.IPTVLite && window.IPTVLite.isLite() ? '<section class="home-row" data-row="series"><div class="home-row-head"><h3>Séries</h3><span class="spacer"></span><button class="home-more" data-go="series">Abrir séries →</button></div></section>' : ''))}
           ${catRows}
           ${!allowed.length ? `<div class="card empty"><h4>Nenhum canal disponível</h4><div class="small">Vá em <strong>Player → Abrir M3U</strong> ou <strong>Fontes</strong> para importar sua lista.</div></div>` : ''}
         </div>
@@ -8200,7 +8385,7 @@ window.IPTVParsers = {
 
   // ---------- Índice (cache por versão do banco) ----------
   let cache = null;
-  const state = { openKey: null, season: null, query: '' };
+  const state = { openKey: null, season: null, query: '', limit: 0 };
 
   function buildIndex() {
     const A1 = A();
@@ -8268,7 +8453,7 @@ window.IPTVParsers = {
   // ---------- UI ----------
   function coverHtml(s, cls) {
     const initial = esc((s.name || '?').trim().charAt(0).toUpperCase());
-    if (s.logo) return `<img class="${cls}" src="${esc(s.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="serie-fb ${cls}-fb" style="display:none">${initial}</div>`;
+    if (s.logo) return `<img class="${cls}" src="${esc(s.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="serie-fb ${cls}-fb" style="display:none">${initial}</div>`;
     return `<div class="serie-fb ${cls}-fb">${initial}</div>`;
   }
   function render(view) {
@@ -8277,6 +8462,19 @@ window.IPTVParsers = {
     const all = allowedSeries(buildIndex().list);
     const q = A().normText(state.query.trim());
     const list = q ? all.filter((s) => A().normText(s.name).includes(q) || A().normText(s.group).includes(q)) : all;
+    const liteS = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const step = liteS ? 24 : 60;
+    const lim = state.limit > 0 ? state.limit : step;
+    const shown = list.slice(0, lim);
+    const cards = shown.map((s) => `<button class="serie-card" data-serie="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
+            <div class="serie-poster">${coverHtml(s, 'serie-img')}
+              <span class="serie-badge">${s.seasonNumbers.length} temp. · ${s.episodeCount} ep.</span>
+            </div>
+            <div class="serie-body"><div class="serie-name">${esc(s.name)}</div><div class="serie-sub">${esc(s.group || '')}</div></div>
+          </button>`).join('');
+    const gridHtml = list.length
+      ? `<div class="series-grid" id="seriesGrid">${cards}</div>${list.length > shown.length ? `<div class="row mt-12" style="justify-content:center"><button class="btn" id="serieMore">Mostrar mais (${fmtNum(list.length - shown.length)} restantes)</button></div>` : ''}`
+      : `<div class="card empty"><h4>${all.length ? 'Nenhuma série encontrada' : 'Nenhuma série na sua lista'}</h4><div class="small">${all.length ? 'Tente outro termo de busca.' : 'Envie uma lista M3U com episódios (ex.: "Serie X S01E02", "Serie X Temporada 1 Ep 2", "Serie X 1x02") em Player → Abrir M3U ou Fontes.'}</div></div>`;
     view.innerHTML = `
       <div class="series-page">
         <div class="card series-head">
@@ -8291,17 +8489,14 @@ window.IPTVParsers = {
             </div>
           </div>
         </div>
-        ${list.length ? `<div class="series-grid" id="seriesGrid">${list.map((s) => `
-          <button class="serie-card" data-serie="${esc(s.key)}" title="${esc(s.name)}" aria-label="Abrir série ${esc(s.name)}">
-            <div class="serie-poster">${coverHtml(s, 'serie-img')}
-              <span class="serie-badge">${s.seasonNumbers.length} temp. · ${s.episodeCount} ep.</span>
-            </div>
-            <div class="serie-body"><div class="serie-name">${esc(s.name)}</div><div class="serie-sub">${esc(s.group || '')}</div></div>
-          </button>`).join('')}</div>`
-        : `<div class="card empty"><h4>${all.length ? 'Nenhuma série encontrada' : 'Nenhuma série na sua lista'}</h4><div class="small">${all.length ? 'Tente outro termo de busca.' : 'Envie uma lista M3U com episódios (ex.: "Serie X S01E02", "Serie X Temporada 1 Ep 2", "Serie X 1x02") em Player → Abrir M3U ou Fontes.'}</div></div>`}`;
+        ${gridHtml}
+      </div>`;
+    const more = $('#serieMore', view);
+    if (more) more.onclick = () => { state.limit = lim + step; render(view); };
     const inp = $('#serieSearch', view);
     if (inp) inp.addEventListener('input', () => {
       state.query = inp.value;
+      state.limit = 0;
       clearTimeout(render._t);
       render._t = setTimeout(() => {
         const pos = inp.selectionStart; render(view);
@@ -8371,12 +8566,13 @@ window.IPTVParsers = {
     return `linear-gradient(120deg, ${p[0]}33, ${p[1]}22 55%, transparent)`;
   }
   function open(key, view) {
-    state.openKey = key; state.season = null;
+    state.openKey = key; state.season = null; state.limit = 0;
     if (A().state.route !== 'series') A().navigate('series');
     else { const v = view || $('#view'); if (v) render(v); }
   }
 
   function navCount() {
+    if (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) { const el0 = $('#navSeries'); if (el0) el0.textContent = '—'; return -1; }
     const n = buildIndex().list.length;
     const el = $('#navSeries'); if (el) el.textContent = fmtNum(n);
     return n;
@@ -8882,33 +9078,62 @@ window.IPTVParsers = {
     try { localStorage.setItem('iptv-epg-meta-v1', JSON.stringify(meta)); } catch (_) {}
     E.meta = meta; E.updatedAt = meta.updatedAt || Date.now();
   }
-  async function loadEpg() {
+  async function loadEpg(opts) {
     const A1 = A();
-    E.map = new Map(); E.names = new Map();
+    const force = opts && opts.force;
+    E.map = new Map(); E.names = new Map(); E.alias = new Map();
     let meta = null;
     try { meta = await A1.idbGet('epgmeta'); } catch (_) {}
     if (!meta) { try { meta = JSON.parse(localStorage.getItem('iptv-epg-meta-v1') || 'null'); } catch (_) {} }
     E.meta = meta || null; E.updatedAt = meta ? (meta.updatedAt || 0) : 0;
-    try {
-      const all = await new Promise((res, rej) => {
-        A1.openIdb().then((d) => {
-          if (!d) return res([]);
-          let tx; try { tx = d.transaction('epg', 'readonly'); } catch (e) { return rej(e); }
-          const st = tx.objectStore('epg'); const out = [];
-          const rq = st.openCursor();
-          rq.onsuccess = () => { const c = rq.result; if (c) { out.push([c.key, c.value]); c.continue(); } else res(out); };
-          rq.onerror = () => rej(rq.error);
-        }).catch(rej);
-      });
-      for (const [k, v] of all) {
-        if (!v) continue;
-        E.map.set(k, v.p || []);
-        if (v.n) E.names.set(norm(v.n), k);
-      }
-    } catch (_) {}
-    refreshPlayerEpg();
+    const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (lite && !force) { E.loaded = false; return E.meta; }
+    await loadEpgEntries(force);
     return E.meta;
   }
+  async function loadEpgEntries(force) {
+    if (E.loading) return E.loading;
+    E.loading = (async () => {
+      const A1 = A();
+      const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+      const maxKeys = lite ? 1500 : 20000;
+      E.map = new Map(); E.names = new Map(); E.alias = new Map();
+      let keys = 0;
+      try {
+        await new Promise((res) => {
+          A1.openIdb().then((d) => {
+            if (!d) return res();
+            let tx; try { tx = d.transaction('epg', 'readonly'); } catch (e) { return res(); }
+            const st = tx.objectStore('epg');
+            const rq = st.openCursor();
+            let batch = 0;
+            rq.onsuccess = () => {
+              const c = rq.result;
+              if (!c) return res();
+              if (keys < maxKeys) {
+                const v = c.value;
+                if (v) {
+                  const k = c.key;
+                  E.map.set(k, v.p || []);
+                  const nm = norm(v.n || k); if (nm) E.names.set(nm, k);
+                  if (nm) E.alias.set(compactKey(v.n || k), k);
+                  keys++;
+                }
+              }
+              batch++;
+              if (batch % 400 === 0) { setTimeout(() => { try { c.continue(); } catch (_) { res(); } }, 0); } else { try { c.continue(); } catch (_) { res(); } }
+            };
+            rq.onerror = () => res();
+          }).catch(() => res());
+        });
+      } catch (_) {}
+      E.truncated = false;
+      refreshPlayerEpg();
+      return keys;
+    })();
+    try { const n = await E.loading; E.loaded = true; return n; } finally { E.loading = null; }
+  }
+
   function storeFromXmltv(parsed) {
     const entries = {};
     const nameByKey = {};
@@ -9067,6 +9292,7 @@ window.IPTVParsers = {
     E.timer = setInterval(() => { try { updateNowPlayingEpg(); const p = $('#pvGroups'); if (p && window.IPTVPlayer && window.IPTVPlayer._state.mounted) window.IPTVPlayer.renderSide && window.IPTVPlayer.renderSide(true); } catch (_) {} }, 30000);
   }
   function openGuide() {
+    if (!E.loaded && E.meta) { loadEpgEntries().then(() => openGuide()); return; }
     const channels = A().db.channels.filter((c) => c.type !== 'adult' && resolveKey(c));
     const at = Date.now();
     const rows = channels.slice(0, 400).map((c) => {
@@ -9261,15 +9487,190 @@ window.IPTVParsers = {
   async function boot() {
     try { await window.__IPTV_READY__; } catch (_) {}
     await loadEpg().catch(() => {});
+    setTimeout(() => { if (E.meta && !E.loaded) loadEpgEntries().catch(() => {}); }, 3500);
     startEpgTicker();
   }
   window.IPTVEpg = {
     parseXmltv, parseXmltvDate, parseXtreamDate, decodeXmlBytes, isGzipBytes, exampleXmltv, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
-    updateNowPlayingEpg, openGuide, openEpgImportModal, appendToConfig, refreshEpgCard, xtreamStreamId,
+    updateNowPlayingEpg, openGuide, openEpgImportModal, loadEpgEntries, ensureEpgLoaded: loadEpgEntries, appendToConfig, refreshEpgCard, xtreamStreamId,
     taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups },
     meta: { inferQuality, inferCountry, inferYear, inferDuration, metaFor, metaBadgesHtml, COUNTRY },
     _state: E,
   };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<script>
+/* Lenny TV — Modo leve automático (mobile), watchdog de boot e tela de erro amigável */
+(function () {
+  'use strict';
+  const A = () => window.IPTVApp;
+  const $ = (s, r = document) => r.querySelector(s);
+  let fatalShown = false;
+
+  function detect() {
+    const ua = navigator.userAgent || '';
+    const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+    const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const small = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) <= 820;
+    const mem = Number(navigator.deviceMemory || 0);
+    const cores = Number(navigator.hardwareConcurrency || 0);
+    const lowMem = (mem > 0 && mem <= 1) || ((mobileUA || coarse) && ((mem > 0 && mem <= 4) || (cores > 0 && cores <= 4)));
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    return { mobile: mobileUA || (coarse && small), lowMem, saveData, mem, cores };
+  }
+  function isLite() {
+    try {
+      const s = A().db.settings;
+      if (s && s.liteMode === true) return true;
+      if (s && s.liteMode === false) return false;
+    } catch (_) {}
+    const d = detect();
+    return !!(d.mobile || d.lowMem || d.saveData);
+  }
+  function apply() {
+    const lite = isLite();
+    document.documentElement.classList.toggle('lite-mode', lite);
+    if (document.body) document.body.classList.toggle('lite-mode', lite);
+    try {
+      const s = A().db.settings;
+      if (lite) {
+        if (!s.liteAutoApplied) {
+          s.pageSize = Math.min(Number(s.pageSize) || 60, 30);
+          s.concurrency = Math.min(Number(s.concurrency) || 6, 4);
+          s.liteAutoApplied = true;
+        }
+      }
+    } catch (_) {}
+    return lite;
+  }
+  function setLite(v) {
+    try { A().db.settings.liteMode = v; A().save(); } catch (_) {}
+    apply();
+    return isLite();
+  }
+
+  // ---------- Tela de erro amigável ----------
+  function showFatal(title, err) {
+    if (fatalShown) return;
+    fatalShown = true;
+    try {
+      const old = $('#fatalScreen'); if (old) old.remove();
+      const msg = err ? String((err && err.message) || err).slice(0, 240) : '';
+      const el = document.createElement('div');
+      el.id = 'fatalScreen';
+      el.setAttribute('role', 'alertdialog');
+      el.innerHTML = `<div class="fatal-card">
+        <div class="fatal-ico">📺</div>
+        <h2>${(window.IPTVApp && window.IPTVApp.esc) ? window.IPTVApp.esc(title || 'Algo deu errado') : (title || 'Algo deu errado')}</h2>
+        <div class="fatal-msg">O Lenny TV encontrou um problema ao carregar. Seus dados locais não foram perdidos. Você pode tentar novamente ou limpar os dados locais para começar do zero.</div>
+        ${msg ? `<div class="fatal-detail">${(window.IPTVApp && window.IPTVApp.esc) ? window.IPTVApp.esc(msg) : msg}</div>` : ''}
+        <div class="fatal-actions">
+          <button class="btn btn-primary" id="fatalRetry">Tentar novamente</button>
+          <button class="btn" id="fatalClear">Limpar dados locais e recarregar</button>
+        </div>
+      </div>`;
+      document.body.appendChild(el);
+      $('#fatalRetry', el).onclick = () => { try { location.reload(); } catch (_) {} };
+      $('#fatalClear', el).onclick = async () => {
+        try {
+          localStorage.clear();
+          await new Promise((res) => { try { const r = indexedDB.deleteDatabase('iptv-panel-db'); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 1500); } catch (_) { res(); } });
+        } catch (_) {}
+        try { location.reload(); } catch (_) {}
+      };
+    } catch (_) {}
+  }
+  function hideFatal() { fatalShown = false; const el = $('#fatalScreen'); if (el) el.remove(); }
+
+  // ---------- Watchdog de boot ----------
+  function bootGuard() {
+    window.__bootOk = false;
+    window.addEventListener('error', (e) => {
+      if (window.__bootOk) return;
+      try { showFatal('Erro ao iniciar o Lenny TV', e && (e.error || e.message)); } catch (_) {}
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      if (window.__bootOk) return;
+      try { showFatal('Erro ao iniciar o Lenny TV', e && e.reason); } catch (_) {}
+    });
+    setTimeout(() => {
+      if (window.__bootOk) return;
+      try { showFatal('O carregamento demorou mais que o esperado', 'O aplicativo ainda pode estar processando uma lista grande. Toque em "Tentar novamente" ou ative o Modo leve.'); } catch (_) {}
+    }, 18000);
+  }
+  function markBootOk() { window.__bootOk = true; try { hideFatal(); } catch (_) {} }
+
+  // ---------- Card em Configurações ----------
+  function cardHtml() {
+    const d = detect();
+    const auto = (() => { try { const v = A().db.settings.liteMode; return v === undefined ? null : v; } catch (_) { return null; } })();
+    const lite = isLite();
+    return `<div class="card" id="liteCard">
+      <h3 class="card-title">⚡ Desempenho e Modo leve</h3>
+      <div class="small muted mb-12">O Modo leve reduz animações/sombras, limita itens por página, usa buffers menores no player e adia o carregamento de listas/EPG muito grandes — ideal para celulares e aparelhos com pouca memória.</div>
+      <div class="row mb-12">
+        <span class="badge ${lite ? 'badge-green' : 'badge-gray'}" id="liteStatus">${lite ? 'Modo leve ATIVO' : 'Modo leve desativado'}</span>
+        <span class="badge badge-gray">Dispositivo: ${d.mobile ? 'celular' : 'desktop'} · ${d.cores || '?'} núcleos · ${d.mem ? d.mem + ' GB RAM' : 'RAM ?'}</span>
+      </div>
+      <div class="row">
+        <select class="select" id="liteModeSelect" style="width:auto">
+          <option value="auto" ${auto === null ? 'selected' : ''}>Automático (detectar celular/memória baixa)</option>
+          <option value="on" ${auto === true ? 'selected' : ''}>Sempre ligado</option>
+          <option value="off" ${auto === false ? 'selected' : ''}>Sempre desligado</option>
+        </select>
+        <button class="btn btn-primary" id="liteApply">Aplicar</button>
+        <button class="btn" id="liteRetry">Tentar novamente</button>
+        <button class="btn btn-danger" id="liteClear">Limpar dados locais</button>
+      </div>
+      <div class="small muted mt-8">Itens por página: ${(A().db && A().db.settings && A().db.settings.pageSize) || 60} · Concorrência do checador: ${(A().db && A().db.settings && A().db.settings.concurrency) || 6}</div>
+    </div>`;
+  }
+  function refreshCard() { const el = $('#liteCard'); if (!el) return; const tmp = document.createElement('div'); tmp.innerHTML = cardHtml(); el.replaceWith(tmp.firstElementChild); bindCard(); }
+  function bindCard() {
+    const sel = $('#liteModeSelect'); const btn = $('#liteApply');
+    if (btn) btn.onclick = () => {
+      const v = sel ? sel.value : 'auto';
+      setLite(v === 'auto' ? null : v === 'on');
+      try { A().toast(isLite() ? 'Modo leve ativado' : 'Modo leve desativado', 'ok'); } catch (_) {}
+      refreshCard();
+    };
+    const rt = $('#liteRetry'); if (rt) rt.onclick = () => { try { location.reload(); } catch (_) {} };
+    const cl = $('#liteClear'); if (cl) cl.onclick = async () => {
+      let ok = true;
+      try { if (A().confirmDialog) ok = await A().confirmDialog('Apagar todos os dados locais (canais, fontes, playlists, EPG e configurações) e recarregar?', { confirmText: 'Limpar dados' }); } catch (_) {}
+      if (!ok) return;
+      try { localStorage.clear(); } catch (_) {}
+      await new Promise((res) => { try { const r = indexedDB.deleteDatabase('iptv-panel-db'); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 1500); } catch (_) { res(); } });
+      try { location.reload(); } catch (_) {}
+    };
+  }
+  function appendToConfig(view) {
+    const stack = view.querySelector('.stack'); if (!stack || $('#liteCard', view)) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = cardHtml();
+    const card = tmp.firstElementChild;
+    const epg = $('#epgCard', view);
+    if (epg) epg.parentNode.insertBefore(card, epg); else stack.appendChild(card);
+    bindCard();
+  }
+
+  function boot() {
+    try { bootGuard(); } catch (_) {}
+    let tries = 0;
+    const wait = () => {
+      if (window.__IPTV_READY__ && typeof window.__IPTV_READY__.then === 'function') {
+        window.__IPTV_READY__.then(() => { try { apply(); markBootOk(); } catch (_) {} }, () => {});
+        return;
+      }
+      if (tries++ > 300) return;
+      setTimeout(wait, 20);
+    };
+    wait();
+  }
+
+  window.IPTVLite = { detect, isLite, apply, setLite, showFatal, hideFatal, markBootOk, bootGuard, appendToConfig, refreshCard };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

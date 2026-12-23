@@ -226,7 +226,7 @@
   }
 
   function defaultSettings() {
-    return { concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
+    return { liteMode: null, concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
   }
 
   const ADULT_TXT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
@@ -244,8 +244,10 @@
   }
   function isAdultChannel(ch) {
     if (!ch) return false;
-    if (ch.type === 'adult') return true;
-    return ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
+    if (ch._ad !== undefined) return ch._ad;
+    const v = ch.type === 'adult' || ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
+    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    return v;
   }
   function adultUnlockedNow() { return !!(db && db.settings && db.settings.adultUnlocked); }
   function normalizeChannelTypes(channels, reclassify) {
@@ -295,7 +297,7 @@
     return { version: 1, settings: defaultSettings(), sources, channels, playlists: [] };
   }
 
-  function hydrateDb(data) {
+  async function hydrateDb(data) {
     db = data;
     db.settings = Object.assign(defaultSettings(), db.settings || {});
     if (!db.settings.player || typeof db.settings.player !== 'object') db.settings.player = defaultSettings().player;
@@ -303,8 +305,23 @@
     db.channels = Array.isArray(db.channels) ? db.channels : [];
     db.sources = Array.isArray(db.sources) ? db.sources : [];
     db.sources = db.sources.map((s) => Object.assign({ enabled: true, count: 0, status: 'ok', note: '', url: '', type: 'url' }, s));
-    for (const s of db.sources) s.count = db.channels.filter((c) => c.sourceId === s.id).length;
-    try { normalizeChannelTypes(db.channels, false); } catch (_) {}
+    const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const raw = db.channels;
+    const mapped = new Array(raw.length);
+    const CH = lite ? 4000 : 12000;
+    for (let i = 0; i < raw.length; i += CH) {
+      const end = Math.min(raw.length, i + CH);
+      for (let j = i; j < end; j++) {
+        const c = fromSeedChannel(raw[j]);
+        try { if (isAdultChannel(c)) c.type = 'adult'; } catch (_) {}
+        mapped[j] = c;
+      }
+      if (end < raw.length) await new Promise((r) => setTimeout(r, 0));
+    }
+    db.channels = mapped;
+    const counts = new Map();
+    for (let i = 0; i < db.channels.length; i++) counts.set(db.channels[i].sourceId, (counts.get(db.channels[i].sourceId) || 0) + 1);
+    for (const s2 of db.sources) s2.count = counts.get(s2.id) || 0;
     dbVer++;
   }
 
@@ -321,7 +338,7 @@
       } catch (_) { loaded = null; }
     }
     if (loaded && Array.isArray(loaded.channels) && Array.isArray(loaded.sources)) {
-      hydrateDb(loaded);
+      await hydrateDb(loaded);
     } else {
       db = seedDb();
       try {
@@ -335,6 +352,85 @@
       const existing = await idbGet('db').catch(() => null);
       if (!existing) await saveNow();
     }
+  }
+  async function loadDbAsync() {
+    let loaded = null;
+    try {
+      loaded = await idbGet('db');
+      if (loaded) idbOk = true;
+    } catch (_) { loaded = null; }
+    if (loaded && loaded._chunked) {
+      // canais gravados em blocos (db_ch_0..N) — leitura em partes para não bloquear a thread
+      const total = Math.max(0, Number(loaded._chunks) || 0);
+      const chans = [];
+      for (let i = 0; i < total; i++) {
+        try {
+          const part = await idbGet('db_ch_' + i);
+          if (Array.isArray(part)) for (let j = 0; j < part.length; j += 5000) {
+            Array.prototype.push.apply(chans, part.slice(j, j + 5000));
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      loaded.channels = chans;
+      delete loaded._chunked;
+    }
+    if (!loaded) {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) { loaded = null; }
+    }
+    if (loaded && Array.isArray(loaded.channels) && Array.isArray(loaded.sources)) {
+      await hydrateDb(loaded);
+    } else {
+      db = seedDb();
+      try {
+        const sraw = localStorage.getItem(SETTINGS_KEY);
+        if (sraw) db.settings = Object.assign(db.settings, JSON.parse(sraw));
+      } catch (_) {}
+      await saveNow();
+    }
+    // migração: se havia dados só no localStorage e o IndexedDB está disponível, persiste lá
+    if (!idbOk) {
+      const existing = await idbGet('db').catch(() => null);
+      if (!existing) await saveNow();
+    }
+  }
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    const snapshot = db;
+    if (!snapshot) return Promise.resolve();
+    dbVer++;
+    savePromise = (async () => {
+      let ok = false;
+      try {
+        if (snapshot.channels.length > 6000) {
+          // grava em blocos de 8000 canais (leitura/escrita sem long task no celular)
+          const CH = 8000;
+          const total = Math.ceil(snapshot.channels.length / CH);
+          for (let i = 0; i < total; i++) {
+            await idbSet('db_ch_' + i, snapshot.channels.slice(i * CH, (i + 1) * CH));
+            if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0));
+          }
+          const prevChunks = Number(snapshot._chunks) || 0;
+          for (let i = total; i < prevChunks; i++) { try { await idbDel('db_ch_' + i); } catch (_) {} }
+          const meta = Object.assign({}, snapshot, { channels: [], _chunked: true, _chunks: total, channelCount: snapshot.channels.length });
+          await idbSet('db', meta);
+          try { snapshot._chunks = total; } catch (_) {}
+        } else {
+          if (snapshot._chunks) { for (let i = 0; i < snapshot._chunks; i++) { try { await idbDel('db_ch_' + i); } catch (_) {} } snapshot._chunks = 0; }
+          await idbSet('db', snapshot);
+        }
+        ok = true; idbOk = true;
+      } catch (_) { ok = false; }
+      if (!ok) {
+        try { if (snapshot.channels.length <= 5000) localStorage.setItem(DB_KEY, JSON.stringify(snapshot)); else warnStorageOnce(); } catch (_) { warnStorageOnce(); }
+      }
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(snapshot.settings || {})); } catch (_) {}
+    })();
+    return savePromise;
   }
   function saveNow() {
     clearTimeout(saveTimer); saveTimer = null;
@@ -2182,6 +2278,7 @@
     if (window.IPTVCloud && window.IPTVCloud.appendToConfig) { try { window.IPTVCloud.appendToConfig(view); } catch (_) {} }
     if (window.IPTVAI && window.IPTVAI.appendToConfig) { try { window.IPTVAI.appendToConfig(view); } catch (_) {} }
     if (window.IPTVEpg && window.IPTVEpg.appendToConfig) { try { window.IPTVEpg.appendToConfig(view); } catch (_) {} }
+    if (window.IPTVLite && window.IPTVLite.appendToConfig) { try { window.IPTVLite.appendToConfig(view); } catch (_) {} }
     $('#setForm').onsubmit = (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
@@ -2250,7 +2347,14 @@
 
   // ---------- Boot ----------
   async function init() {
-    try { await loadDbAsync(); } catch (e) { if (!db) db = seedDb(); }
+    try { window.__bootStart = Date.now(); } catch (_) {}
+    try {
+      await Promise.race([loadDbAsync(), new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo esgotado ao carregar os dados locais (15s).')), 15000))]);
+    } catch (e) {
+      if (!db) { try { db = seedDb(); } catch (_) { db = { version: 1, settings: defaultSettings(), sources: [], channels: [], playlists: [] }; } }
+      try { if (window.IPTVLite && window.IPTVLite.showFatal) window.IPTVLite.showFatal('Não foi possível carregar seus dados locais', e); } catch (_) {}
+    }
+    try { if (window.IPTVLite && window.IPTVLite.apply) window.IPTVLite.apply(); } catch (_) {}
     const view = $('#view');
     state.view = view;
     refreshBadges();
@@ -2278,7 +2382,7 @@
     buildM3UParts, buildTXTParts, addItemsAsSource, parseContent: P.parseContent, detectKind: P.detectKind, toSVG: QR.toSVG,
     startCheck, openPlayer, openPlaylistDetail, openChannelModal, seedDb, fromSeedChannel,
     importBlobSmart, openImportProgress, flushSave, loadDbAsync,
-    openIdb, idbGet, idbSet, idbDel,
+    openIdb, idbGet, idbSet, idbDel, defaultSettings, hydrateDb,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
     classifyChannelType, isAdultChannel, normalizeChannelTypes, reclassifyChannels, adultUnlockedNow,

@@ -224,6 +224,21 @@ Nova aba **Modo TV** (sidebar) e tela dedicada, pensada para TV box / Smart TV /
 - **Reconexão automática:** erro fatal de rede → até 3 tentativas com backoff exponencial (0,8s/1,6s/3,2s) via `hls.startLoad()` com aviso “Reconectando…” e, se persistir, tenta **URL alternativa do mesmo canal** antes de mostrar o erro.
 - **Métricas ao vivo** (barra compacta sobre o vídeo + painel *Estatísticas* + botão **🩺 Diagnóstico**): resolução, qualidade/nível, **bitrate estimado** (hls.js levels/`bandwidthEstimate` ou `PerformanceResourceTiming`), **FPS/refresh** (`requestVideoFrameCallback` com fallback por `getVideoPlaybackQuality`/`timeupdate`), **buffer à frente (s)**, **latência ao vivo**, **frames perdidos**, **nº de stalls**, **tempo total de buffering**, velocidade e protocolo — com indicador **Bom / Atenção / Ruim** e dicas no diagnóstico. Visível também no celular.
 
+## 📱 Desempenho no celular e Modo leve automático
+
+**Causa raiz do travamento no celular:** no boot o app lia de uma só vez todo o banco do IndexedDB (lista de 70k+ canais), reclassificava e indexava tudo de forma síncrona, carregava o EPG inteiro na memória, baixava/aplicava automaticamente o catálogo compartilhado grande e renderizava a Home/Séries com milhares de nós DOM e efeitos (sombras/gradientes/backdrop). Em desktop isso passa; em celular (memória limitada + CPU mais lenta) viravam long tasks de vários segundos e o navegador congelava ou era encerrado.
+
+**Correções:**
+- **Modo leve automático** (`lite.js`/`lite.css`): detecta celular (`userAgent` mobile / `pointer: coarse`), pouca memória (`deviceMemory <= 4` em celular) ou `saveData` e aplica `html.lite-mode` — desliga animações, transições, sombras, `text-shadow` e `backdrop-filter`, remove gradientes pesados, usa `content-visibility: auto` em fileiras/cards e `decoding="async"` nas imagens. Também reduz itens por página (30), concorrência do checador (4) e pode ser forçado/desligado em **Configurações → Desempenho e Modo leve** (Automático / Sempre ligado / Sempre desligado).
+- **IndexedDB em blocos:** listas com mais de 6.000 canais são gravadas em `db_ch_0…N` (8.000 canais por bloco) e lidas em partes com `yield` entre blocos; `hydrateDb` mapeia em blocos (4.000 no mobile) com pausas para a thread principal. Detecção de adulto e `visibleChannels` têm cache por canal/versão (antes rodavam regex em 75 mil canais a cada render).
+- **EPG preguiçoso:** no modo leve o boot carrega apenas os metadados do EPG; os programas são lidos do IndexedDB em segundo plano (cursor com pausas, limite de 1.500 canais no modo leve) ao abrir o Player/guia.
+- **Catálogo compartilhado/listas do servidor grandes:** no modo leve o carregamento automático é adiado e listas com mais de 15.000 canais não são aplicadas sozinhas — aparece a faixa “Catálogo compartilhado disponível — N canais · Carregar agora”.
+- **Renderização limitada:** aba Séries paginada (24 cards no mobile / 60 no desktop, botão “Mostrar mais”), fileira de Séries da Home não constrói o índice completo no modo leve (mostra atalho “Abrir séries”), Home limitada a 12 cards por fileira e menos fileiras, Modo TV com 120 cards, Canais paginados (30/60).
+- **Player no celular:** hls.js com buffers menores no modo leve (`maxBufferLength 14`, `maxMaxBufferLength 28`, `backBufferLength 12`, `maxBufferSize 24 MB`, `capLevelToPlayerSize`), métricas atualizadas a cada 2,5s sem `requestVideoFrameCallback`, `hls.destroy()` + limpeza de `src` a cada troca de canal, sem pré-carregar vídeos.
+- **Watchdog e tela de erro amigável:** boot com timeout de 15s, captura de `error`/`unhandledrejection` e tela “Algo deu errado” com **Tentar novamente** (recarrega) e **Limpar dados locais e recarregar**; watchdog de 18s se o boot não concluir.
+
+**Medido (Playwright, Pixel 390×844 emulado, CPU 4× throttling, 75.000 canais + 12.000 programas de EPG):** boot interativo em **~4,1 s**, maior long task **967 ms** (nenhuma > 1 s), heap JS **~78 MB**; busca em 75k < 1 s; troca repetida de canal sem crescimento de heap; todas as suítes verdes.
+
 ## 🎬 Séries estilo Netflix (série → temporada → episódios)
 
 A aba **Séries** (e a fileira de capas na Home) agrupa automaticamente episódios soltos da sua lista:
