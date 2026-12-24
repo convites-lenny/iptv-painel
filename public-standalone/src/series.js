@@ -124,6 +124,48 @@
     cache = { list, map, byChannel, ver: A1.version, len: db.channels.length };
     return cache;
   }
+  let building = null;
+  async function buildIndexAsync() {
+    if (building) return building;
+    building = (async () => {
+      const A1 = A();
+      const db = A1.db;
+      const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+      const CH = lite ? 2500 : 8000;
+      const map = new Map();
+      const byChannel = new Map();
+      for (let start = 0; start < db.channels.length; start += CH) {
+        const end = Math.min(db.channels.length, start + CH);
+        for (let i = start; i < end; i++) {
+          const ch = db.channels[i];
+          if (!isSeriesChannel(ch)) continue;
+          const info = parseName(ch.name, ch.group);
+          const key = A1.normText(info.seriesName).replace(/[^a-z0-9]+/g, ' ').trim() || ('serie-' + i);
+          let sr = map.get(key);
+          if (!sr) { sr = { key, name: info.seriesName, logo: '', group: ch.group || '', seasons: new Map(), count: 0, channelIds: [] }; map.set(key, sr); }
+          if (!sr.logo && ch.logo) sr.logo = ch.logo;
+          if (!sr.seasons.has(info.season)) sr.seasons.set(info.season, []);
+          sr.seasons.get(info.season).push({ ch, season: info.season, episode: info.episode, complete: info.complete, title: ch.name });
+          sr.count++; sr.channelIds.push(ch.id);
+          byChannel.set(ch.id, { key, season: info.season, episode: info.episode, complete: info.complete });
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      const list = [];
+      for (const sr of map.values()) {
+        for (const arr of sr.seasons.values()) arr.sort((a, b) => { const ae = a.episode === null ? 99999 : a.episode, be = b.episode === null ? 99999 : b.episode; return ae - be || String(a.title).localeCompare(String(b.title), 'pt-BR'); });
+        sr.seasonNumbers = Array.from(sr.seasons.keys()).sort((a, b) => a - b);
+        sr.episodeCount = sr.seasons.size ? Array.from(sr.seasons.values()).reduce((n, arr) => n + arr.length, 0) : 0;
+        if (!sr.logo) { for (const arr of sr.seasons.values()) { const w = arr.find((e) => e.ch.logo); if (w) { sr.logo = w.ch.logo; break; } } }
+        list.push(sr);
+      }
+      list.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      cache = { list, map, byChannel, ver: A1.version, len: db.channels.length };
+      return cache;
+    })();
+    try { return await building; } finally { building = null; }
+  }
+  function _peek() { return cache ? cache.list : null; }
   function byKey(key) { return buildIndex().map.get(key) || null; }
   function infoFor(chId) { return buildIndex().byChannel.get(chId) || null; }
   function channelsOf(key) {
@@ -154,6 +196,12 @@
     return `<div class="serie-fb ${cls}-fb">${initial}</div>`;
   }
   function render(view) {
+    const liteR = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (liteR && !cache) {
+      view.innerHTML = '<div class="card"><div class="empty"><div class="spinner" style="margin:0 auto 10px"></div><div>Organizando séries...</div></div></div>';
+      buildIndexAsync().then(() => { try { render(view); } catch (_) {} }).catch(() => { view.innerHTML = '<div class="card"><div class="notice">Não foi possível montar a lista de séries.</div></div>'; });
+      return;
+    }
     if (state.openKey && byKey(state.openKey)) { renderDetail(view, byKey(state.openKey)); return; }
     state.openKey = null;
     const all = allowedSeries(buildIndex().list);
@@ -278,6 +326,6 @@
     document.addEventListener('iptv:data', () => navCount());
     navCount();
   }
-  window.IPTVSeries = { parseName, isSeriesChannel, buildIndex, byKey, infoFor, channelsOf, subtitle, open, render, navCount, state, cleanEpTitle };
+  window.IPTVSeries = { parseName, isSeriesChannel, buildIndex, buildIndexAsync, _peek, byKey, infoFor, channelsOf, subtitle, open, render, navCount, state, cleanEpTitle };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

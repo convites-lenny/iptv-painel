@@ -368,6 +368,7 @@
           rtdbOk = true;
         } catch (e) { rtdbErr = e; }
         if (!fsOk && !rtdbOk) throw new Error((fsErr && fsErr.message) || (rtdbErr && rtdbErr.message) || 'Falha ao publicar');
+        try { await rtdbWrite('state', { empty: false, updatedAt }, code); } catch (_) {}
         meta.storage = fsOk && rtdbOk ? 'firestore+rtdb' : (rtdbOk ? 'rtdb' : 'firestore');
         if (rtdbOk && !fsOk) meta.fallbackReason = fsErr ? fsErr.message : '';
         state.meta = meta;
@@ -560,6 +561,7 @@
         <button class="btn btn-primary" id="cloudPublishBtn">${A().ICON.upload} Publicar meus dados na nuvem</button>
         <button class="btn" id="cloudPullBtn">${A().ICON.download} Baixar dados compartilhados</button>
         <button class="btn btn-ghost" id="cloudDisconnectBtn" title="Remover o código salvo e parar de aplicar dados da nuvem">Desconectar</button>
+        <button class="btn btn-danger" id="cloudWipeAllBtn" title="Apaga todas as listas/canais do app e dos servidores">🗑 Apagar tudo (app e servidor)</button>
       </div>
       <div class="hr"></div>
       <div id="cloudStatus" class="cloud-status small">
@@ -596,6 +598,7 @@
       pullBtn.disabled = false;
       refreshCloudUI();
     };
+    const wb = $('#cloudWipeAllBtn', root); if (wb) wb.onclick = () => { if (window.IPTVServer && window.IPTVServer.wipeAllUI) window.IPTVServer.wipeAllUI(); };
     const disc = $('#cloudDisconnectBtn', root);
     if (disc) disc.onclick = async () => {
       if (!await A().confirmDialog('Desconectar da nuvem? O código salvo será removido e os dados compartilhados deixarão de ser aplicados automaticamente (os canais já importados permanecem).', { confirmText: 'Desconectar', danger: false })) return;

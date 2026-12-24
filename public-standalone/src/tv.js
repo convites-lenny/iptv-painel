@@ -11,6 +11,7 @@
 
   function allowed() {
     const db = A().db;
+    if (window.IPTVHome && window.IPTVHome.visibleChannels) return window.IPTVHome.visibleChannels();
     if (window.IPTVHome && window.IPTVHome.allows) return db.channels.filter((c) => window.IPTVHome.allows(c));
     return db.channels.filter((c) => c.type !== 'adult');
   }
@@ -44,23 +45,60 @@
 
   function render(view) {
     const A1 = A();
-    if (!A1.db.settings.tvMode) { A1.db.settings.tvMode = true; A1.save(); }
-    document.body.classList.add('tv-mode');
+    if (!A1.db.settings.tvMode) { A1.db.settings.tvMode = true; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); }
+    if (!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite())) document.body.classList.add('tv-mode');
+    const liteTv = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    if (liteTv && S.limit > 60) S.limit = 60;
     const prof = window.IPTVHome ? window.IPTVHome.activeProfile() : { name: 'Adulto' };
     const all = allowed();
+    const tab = S.tab;
     const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
     const inCat = (c) => !S.cat || !tax || tax.catOf(c).cat === S.cat;
-    const live = all.filter((c) => c.type === 'live' && inCat(c));
-    const movies = all.filter((c) => c.type === 'movie' && inCat(c));
-    let series = seriesList();
-    if (S.cat && S.cat !== 'Séries' && S.cat !== 'Filmes') series = [];
-    const counts = { live: live.length, movie: movies.length, series: series.length };
-    const tab = S.tab;
+    const counts = { live: 0, movie: 0, series: 0 };
+    for (let i = 0; i < all.length; i++) {
+      const t = all[i].type;
+      if (t === 'live') counts.live++; else if (t === 'movie') counts.movie++; else if (t === 'series') counts.series++;
+    }
+    if (liteTv && S.tab === 'series' && window.IPTVSeries && window.IPTVSeries._peek && window.IPTVSeries._peek() === null && window.IPTVSeries.buildIndexAsync) {
+      if (!S._buildingSeries) {
+        S._buildingSeries = true;
+        view.innerHTML = '<div class="card"><div class="empty"><div class="spinner" style="margin:0 auto 10px"></div><div>Organizando séries...</div></div></div>';
+        window.IPTVSeries.buildIndexAsync().then(() => { S._buildingSeries = false; try { render(view); } catch (_) {} }).catch(() => { S._buildingSeries = false; });
+      }
+      return;
+    }
+    let series = [];
+    if (tab === 'series') series = seriesList();
+    const lim = S.limit;
     let itemsHtml = '';
-    if (tab === 'live') itemsHtml = live.slice(0, S.limit).map((c) => cardHtml(c)).join('');
-    else if (tab === 'movie') itemsHtml = movies.slice(0, S.limit).map((c) => cardHtml(c)).join('');
-    else itemsHtml = series.slice(0, S.limit).map((s) => seriesCardHtml(s)).join('');
-    const totalForTab = tab === 'live' ? live.length : tab === 'movie' ? movies.length : series.length;
+    let totalForTab = 0;
+    if (tab === 'live') {
+      const picked = [];
+      for (let i = 0; i < all.length; i++) {
+        const c = all[i];
+        if (c.type !== 'live' || !inCat(c)) continue;
+        totalForTab++;
+        if (picked.length < lim) picked.push(cardHtml(c));
+        if (totalForTab >= 5000 && picked.length >= lim) break;
+      }
+      itemsHtml = picked.join('');
+    } else if (tab === 'movie') {
+      const picked = [];
+      for (let i = 0; i < all.length; i++) {
+        const c = all[i];
+        if (c.type !== 'movie' || !inCat(c)) continue;
+        totalForTab++;
+        if (picked.length < lim) picked.push(cardHtml(c));
+        if (totalForTab >= 5000 && picked.length >= lim) break;
+      }
+      itemsHtml = picked.join('');
+    } else {
+      if (S.cat && S.cat !== 'Séries' && S.cat !== 'Filmes') series = [];
+      totalForTab = series.length;
+      itemsHtml = series.slice(0, lim).map((s) => seriesCardHtml(s)).join('');
+    }
+    const chipBase = tab === 'live' ? all.filter((c) => c.type === 'live') : tab === 'movie' ? all.filter((c) => c.type === 'movie') : all;
+    const catCounts = tax ? tax.categoryCounts(liteTv ? chipBase.slice(0, 8000) : chipBase) : [];
 
     view.innerHTML = `
       <div class="tv-page" id="tvPage">
@@ -83,23 +121,21 @@
             </div>
             <div class="tv-profile">${esc(prof.avatar || '🧑')} ${esc(prof.name)}</div>
           </div>
-          <div class="tv-cats" id="tvCats"></div>
-        <div class="tv-hint">Use as <span class="kbd">setas</span> do controle remoto para navegar, <span class="kbd">Enter</span> para assistir e <span class="kbd">Esc</span> para voltar. Aba atual: <strong>${tab === 'live' ? 'TV ao vivo' : tab === 'movie' ? 'Filmes' : 'Séries'}</strong> · ${fmtNum(totalForTab)} itens.</div>
+          <div class="tv-cats" id="tvCats">${tax ? `<button class="tv-cat ${!S.cat ? 'on' : ''}" data-tv-cat="">Todas</button>` + catCounts.map((x) => `<button class="tv-cat ${S.cat === x.cat ? 'on' : ''}" data-tv-cat="${esc(x.cat)}">${esc(x.cat)} <span>${fmtNum(x.count)}</span></button>`).join('') : ''}</div>
+          <div class="tv-hint">Use as <span class="kbd">setas</span> do controle remoto para navegar, <span class="kbd">Enter</span> para assistir e <span class="kbd">Esc</span> para voltar. Aba atual: <strong>${tab === 'live' ? 'TV ao vivo' : tab === 'movie' ? 'Filmes' : 'Séries'}</strong> · ${fmtNum(totalForTab)} itens.</div>
         </div>
         <div class="tv-grid" id="tvGrid" role="tabpanel">
           ${itemsHtml || `<div class="tv-empty"><div style="font-size:40px">📺</div><div>Nenhum item nesta categoria com o perfil atual.</div><div class="small">Importe uma lista M3U ou troque o perfil.</div></div>`}
         </div>
-        ${totalForTab > S.limit ? `<div class="tv-more-wrap"><button class="btn tv-more" id="tvMore">Mostrar mais (${fmtNum(totalForTab - S.limit)} restantes)</button></div>` : ''}
+        ${totalForTab > lim ? `<div class="tv-more-wrap"><button class="btn tv-more" id="tvMore">Mostrar mais (${fmtNum(totalForTab - lim)} restantes)</button></div>` : ''}
       </div>`;
 
-    { const cbox = $('#tvCats', view); if (cbox && tax) { const base = S.tab === 'live' ? all.filter((c) => c.type === 'live') : S.tab === 'movie' ? all.filter((c) => c.type === 'movie') : all; const cs = tax.categoryCounts(base); cbox.innerHTML = `<button class="tv-cat ${!S.cat ? 'on' : ''}" data-tv-cat="">Todas</button>` + cs.map((x) => `<button class="tv-cat ${S.cat === x.cat ? 'on' : ''}" data-tv-cat="${esc(x.cat)}">${esc(x.cat)} <span>${fmtNum(x.count)}</span></button>`).join(''); cbox.querySelectorAll('[data-tv-cat]').forEach((b) => b.onclick = () => { S.cat = b.dataset.tvCat; S.limit = 120; render(view); }); } }
+    view.querySelectorAll('[data-tv-cat]').forEach((b) => b.onclick = () => { S.cat = b.dataset.tvCat; S.limit = 120; render(view); });
     view.querySelectorAll('[data-tv-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tvTab; S.cat = ''; S.limit = 120; render(view); setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first) first.focus(); }, 60); });
     view.querySelectorAll('[data-tv-play]').forEach((b) => b.onclick = () => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(b.dataset.tvPlay); });
     view.querySelectorAll('[data-tv-serie]').forEach((b) => b.onclick = () => { if (window.IPTVSeries) window.IPTVSeries.open(b.dataset.tvSerie); });
     const more = $('#tvMore', view); if (more) more.onclick = () => { S.limit += 120; render(view); };
-    // foco inicial no primeiro card
     setTimeout(() => { const first = $('#tvGrid .tv-card'); if (first && !document.activeElement.closest('.modal')) { try { first.focus({ preventScroll: true }); } catch (_) { first.focus(); } } }, 80);
-    if (A1.state && A1.state.route === 'tv') { /* nada */ }
   }
 
   // Navegação espacial (setas + Enter) dentro do Modo TV

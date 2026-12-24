@@ -167,7 +167,7 @@
   function setView(view) {
     const p = playerSettings();
     p.activeView = view || null;
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
     updateViewLabel();
     renderSide();
   }
@@ -190,7 +190,7 @@
     p.openGroups = p.openGroups.filter((g) => g !== group);
     p.closedGroups = p.closedGroups.filter((g) => g !== group);
     if (open) p.closedGroups.push(group); else p.openGroups.push(group);
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
     renderSide(true);
   }
   function itemInner(ch) {
@@ -198,7 +198,7 @@
       ? `<img class="pv-item-logo" src="${esc(ch.logo)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="pv-item-logo-fb" style="display:none">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`
       : `<div class="pv-item-logo-fb">${esc((ch.name || '?').charAt(0).toUpperCase())}</div>`;
     return `${logo}
-      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc((window.IPTVSeries && window.IPTVSeries.subtitle && window.IPTVSeries.subtitle(ch)) || (KIND_LABEL[ch.type] || ch.type))}${epgSub(ch)}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
+      <span class="pv-item-meta"><span class="pv-item-name">${esc(ch.name)}</span><span class="pv-item-sub">${esc(((window.IPTVSeries && window.IPTVSeries.subtitle && !(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite())) ? window.IPTVSeries.subtitle(ch) : null) || (KIND_LABEL[ch.type] || ch.type))}${epgSub(ch)}${ch.status === 'online' ? ' · online' : ch.status === 'offline' ? ' · offline' : ''}${ch.blocked ? ' · bloqueado' : ''}</span></span>
       <span class="pv-item-fav ${ch.favorite ? 'on' : ''}" data-fav="${esc(ch.id)}" role="button" tabindex="0" title="${ch.favorite ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="Favoritar">${I.star}</span>`;
   }
   function populateCatFilter() {
@@ -304,7 +304,7 @@
       p.positions[ch.id] = Math.floor(v.currentTime);
       const keys = Object.keys(p.positions);
       if (keys.length > 120) { for (const k of keys.slice(0, keys.length - 120)) delete p.positions[k]; }
-      A().save();
+      (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
     }
   }
 
@@ -380,7 +380,7 @@
     S.resumePos = 0;
     const p = playerSettings();
     p.lastChannelId = ch.id;
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
     try { document.dispatchEvent(new CustomEvent('iptv:playing', { detail: { id: ch.id } })); } catch (_) {}
     updateNowPlaying(ch);
     refreshEpgAndMeta(ch);
@@ -617,7 +617,7 @@
   function savePlayerPrefs() {
     const v = $('#pvVideo'); const p = playerSettings();
     if (v) { p.volume = v.volume; p.muted = v.muted; p.rate = v.playbackRate || 1; }
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
   }
   function seekBy(sec) {
     const v = $('#pvVideo'); if (!v || v.disabled || v.classList.contains('hidden')) return;
@@ -1069,7 +1069,7 @@
     if (S.pendingChannel) {
       const ch = getChannel(S.pendingChannel); S.pendingChannel = null;
       if (ch) {
-        const sinfo = window.IPTVSeries && window.IPTVSeries.infoFor ? window.IPTVSeries.infoFor(ch.id) : null;
+        const sinfo = (window.IPTVSeries && window.IPTVSeries.infoFor && !(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite())) ? window.IPTVSeries.infoFor(ch.id) : null;
         if (sinfo) setView({ type: 'series', id: sinfo.key });
         else if (!getViewChannels().channels.some((c) => c.id === ch.id)) {
           if (ch.sourceId && A1.db.sources.some((s) => s.id === ch.sourceId)) setView({ type: 'source', id: ch.sourceId });
@@ -1140,7 +1140,7 @@
       if (favEl) {
         e.stopPropagation();
         const ch = getChannel(favEl.dataset.fav);
-        if (ch) { ch.favorite = !ch.favorite; A1.save(); renderSide(true); if (ch.id === S.currentId) updateNowPlaying(ch); }
+        if (ch) { ch.favorite = !ch.favorite; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderSide(true); if (ch.id === S.currentId) updateNowPlaying(ch); }
         return;
       }
       const head = e.target.closest('[data-toggle]');
@@ -1153,7 +1153,7 @@
       if (favEl && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault(); e.stopPropagation();
         const ch = getChannel(favEl.dataset.fav);
-        if (ch) { ch.favorite = !ch.favorite; A1.save(); renderSide(true); }
+        if (ch) { ch.favorite = !ch.favorite; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderSide(true); }
       }
     });
     const searchInput = $('#pvSearch');
@@ -1170,9 +1170,9 @@
     $('#pvShowAdult').onchange = async (e) => {
       if (e.target.checked) {
         const ok = window.IPTVAdult ? await window.IPTVAdult.ensureAdultUnlocked() : false;
-        if (!ok) { e.target.checked = false; playerSettings().showAdult = false; A1.save(); renderSide(); return; }
+        if (!ok) { e.target.checked = false; playerSettings().showAdult = false; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderSide(); return; }
       }
-      playerSettings().showAdult = e.target.checked; A1.save(); renderSide();
+      playerSettings().showAdult = e.target.checked; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderSide();
     };
 
     // controles
@@ -1207,7 +1207,7 @@
     $('#pvUnmute').onclick = () => { v.muted = false; if (v.volume === 0) v.volume = 0.7; syncVolumeUI(); hideUnmute(); attemptPlay(v); savePlayerPrefs(); };
     $('#pvCopy').onclick = () => { const ch = currentChannel(); if (ch) A1.copyText(ch.url, 'URL copiada!'); };
     $('#pvOpenTab').onclick = () => { const ch = currentChannel(); if (ch) window.open(ch.url, '_blank', 'noopener'); };
-    $('#pvFav').onclick = () => { const ch = currentChannel(); if (!ch) return; ch.favorite = !ch.favorite; A1.save(); updateNowPlaying(ch); renderSide(true); A1.toast(ch.favorite ? 'Adicionado aos favoritos' : 'Removido dos favoritos', 'ok', 1500); };
+    $('#pvFav').onclick = () => { const ch = currentChannel(); if (!ch) return; ch.favorite = !ch.favorite; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); updateNowPlaying(ch); renderSide(true); A1.toast(ch.favorite ? 'Adicionado aos favoritos' : 'Removido dos favoritos', 'ok', 1500); };
     $('#pvMirrorBtn').onclick = openMirrorModal;
     $('#pvShareStop').onclick = stopScreenShare;
 
@@ -1711,7 +1711,7 @@
   function openChannel(id) {
     const ch = getChannel(id);
     if (!ch) return;
-    const sinfo = window.IPTVSeries && window.IPTVSeries.infoFor ? window.IPTVSeries.infoFor(ch.id) : null;
+    const sinfo = (window.IPTVSeries && window.IPTVSeries.infoFor && !(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite())) ? window.IPTVSeries.infoFor(ch.id) : null;
     if (A().state.route === 'player' && S.mounted) {
       if (sinfo) setView({ type: 'series', id: sinfo.key });
       else if (ch.sourceId && A().db.sources.some((s) => s.id === ch.sourceId)) setView({ type: 'source', id: ch.sourceId });

@@ -14,15 +14,16 @@
   ];
   const ADULT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
   function isAdultText(name, group, url) { return ADULT_RE.test(String(group || '') + ' ' + String(name || '') + ' ' + String(url || '')); }
+  const _adCache2 = new WeakMap();
   function isAdult(ch) {
     if (!ch) return false;
-    if (ch._ad !== undefined) return ch._ad;
+    const c = _adCache2.get(ch); if (c !== undefined) return c;
     const v = ch.type === 'adult' || isAdultText(ch.name, ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group, ch.url);
-    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    _adCache2.set(ch, v);
     return v;
   }
   function adultUnlocked() { const st = A().db && A().db.settings; return !!(st && st.adultUnlocked) && activeProfile().id === 'adulto' && !activeProfile().kids; }
-  function lockAdult() { if (A().db && A().db.settings && A().db.settings.adultUnlocked) { A().db.settings.adultUnlocked = false; A().save(); } }
+  function lockAdult() { if (A().db && A().db.settings && A().db.settings.adultUnlocked) { A().db.settings.adultUnlocked = false; (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save()); } }
   async function ensureAdultUnlocked() {
     const A1 = A();
     const st = A1.db.settings;
@@ -35,7 +36,7 @@
     const pin = await askPin('Digite o PIN de adulto para liberar conteúdo +18', 'PIN adulto');
     if (pin === null) return false;
     if (String(pin) !== String(profs.pinAdult)) { A1.toast('PIN incorreto.', 'err', 2500); return false; }
-    st.adultUnlocked = true; A1.save();
+    st.adultUnlocked = true; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save());
     A1.toast('Conteúdo adulto liberado nesta sessão — fica em seção separada +18.', 'ok', 3000);
     return true;
   }
@@ -82,7 +83,15 @@
     const A1 = A();
     const key = A1.version + '|' + (adultUnlocked() ? 1 : 0) + '|' + activeProfile().id + '|' + A1.db.channels.length;
     if (visCache.key === key && visCache.list) return visCache.list;
-    const list = A1.db.channels.filter(allows);
+    const prof = activeProfile();
+    const unlocked = adultUnlocked();
+    const chans = A1.db.channels;
+    const list = [];
+    if (prof.kids) {
+      for (let i = 0; i < chans.length; i++) { const c = chans[i]; if (c.type === 'live' && !isAdult(c) && KIDS_RE.test((c.group || '') + ' ' + (c.name || ''))) list.push(c); }
+    } else {
+      for (let i = 0; i < chans.length; i++) { const c = chans[i]; if (isAdult(c)) { if (unlocked) list.push(c); } else list.push(c); }
+    }
     visCache = { key, list };
     return list;
   }
@@ -96,7 +105,7 @@
     s.history = s.history.filter((h) => h.id !== id);
     s.history.unshift({ id, at: new Date().toISOString() });
     if (s.history.length > 40) s.history.length = 40;
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
   }
   function historyItems() {
     const s = A().db.settings;
@@ -189,20 +198,18 @@
     const taxOfRow = (window.IPTVEpg && window.IPTVEpg.taxonomy) ? window.IPTVEpg.taxonomy : null;
     const ROW_CAT = { noticias: 'Notícias', esportes: 'Esportes', filmes: 'Filmes', series: 'Séries', infantil: 'Infantil', documentarios: 'Documentários', musica: 'Música', religioso: 'Religião', variedades: 'Variedades' };
     const liteHome = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
-    const buckets = new Map();
-    if (taxOfRow && taxOfRow.catOf) {
-      for (let i = 0; i < allowed.length; i++) {
+    const pickForCat = (catName, lim) => {
+      const out = [];
+      for (let i = 0; i < allowed.length && out.length < lim; i++) {
         const c = allowed[i];
-        const cat = taxOfRow.catOf(c).cat;
-        let arr = buckets.get(cat);
-        if (!arr) { arr = []; buckets.set(cat, arr); }
-        if (arr.length < 80) arr.push(c);
+        if (taxOfRow.catOf(c).cat === catName) out.push(c);
       }
-    }
+      return out;
+    };
     const catRows = CATEGORY_ROWS.map((cat) => {
       if (liteHome && ['religioso', 'variedades', 'documentarios', 'musica'].includes(cat.key)) return '';
       let items;
-      if (taxOfRow && ROW_CAT[cat.key]) items = (buckets.get(ROW_CAT[cat.key]) || []).slice(0, liteHome ? 12 : 60);
+      if (taxOfRow && ROW_CAT[cat.key]) items = pickForCat(ROW_CAT[cat.key], liteHome ? 12 : 60);
       else items = allowed.filter((c) => cat.re.test((c.group || '') + ' ' + (c.name || ''))).slice(0, liteHome ? 12 : 60);
       if (cat.key === 'filmes' && items.length < 4 && movies.length) return rowHtml(cat.title, movies, { key: cat.key, viewAll: { type: 'movie', title: cat.title } });
       if (cat.key === 'series') return '';
@@ -286,7 +293,7 @@
     view.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => playCh(b.dataset.play));
     const heroPlay = $('#heroPlay', view); if (heroPlay && hero) heroPlay.onclick = () => playCh(hero.id);
     const heroPlayer = $('#heroPlayer', view); if (heroPlayer && hero) heroPlayer.onclick = () => { if (window.IPTVPlayer) window.IPTVPlayer.openChannel(hero.id); };
-    const heroFav = $('#heroFav', view); if (heroFav && hero) heroFav.onclick = () => { hero.favorite = !hero.favorite; A1.save(); A1.toast(hero.favorite ? 'Adicionado aos favoritos' : 'Removido dos favoritos', 'ok', 1500); renderHome(view); };
+    const heroFav = $('#heroFav', view); if (heroFav && hero) heroFav.onclick = () => { hero.favorite = !hero.favorite; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); A1.toast(hero.favorite ? 'Adicionado aos favoritos' : 'Removido dos favoritos', 'ok', 1500); renderHome(view); };
     const hgp = $('#heroGoPlayer', view); if (hgp) hgp.onclick = () => A1.navigate('player');
     const qf = $('#qFavs', view); if (qf) qf.onclick = () => { Object.assign(A1.state.channels, { favoritesOnly: true, search: '', group: '', type: '', status: '', page: 1 }); A1.navigate('canais'); };
     const qh = $('#qHistory', view); if (qh) qh.onclick = () => { A1.navigate('player'); };
@@ -302,10 +309,10 @@
     });
     // onboarding
     const obImport = $('#obImport', view) || $('#obImport2', view);
-    if (obImport) obImport.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); A1.navigate('player'); setTimeout(() => { const fi = $('#pvFile'); if (fi) fi.click(); }, 400); };
+    if (obImport) obImport.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); A1.navigate('player'); setTimeout(() => { const fi = $('#pvFile'); if (fi) fi.click(); }, 400); };
     const obCatalog = $('#obCatalog', view); if (obCatalog) obCatalog.onclick = () => { homeState.obStep = 1; renderHome(view); };
-    const obSkip = $('#obSkip', view); if (obSkip) obSkip.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); renderHome(view); };
-    const obFinish = $('#obFinish', view); if (obFinish) obFinish.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; A1.save(); renderHome(view); };
+    const obSkip = $('#obSkip', view); if (obSkip) obSkip.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderHome(view); };
+    const obFinish = $('#obFinish', view); if (obFinish) obFinish.onclick = () => { db.settings.onboardingDone = true; homeState.obStep = 0; (A1.saveSettingsOnly ? A1.saveSettingsOnly() : A1.save()); renderHome(view); };
     refreshProfileChip();
     updateTvBadge();
   }
@@ -327,7 +334,7 @@
     }
     profs.active = id;
     if (id !== 'adulto' && window.IPTVAdult) window.IPTVAdult.lockAdult();
-    A().save();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save());
     refreshProfileChip();
     A().toast(`Perfil ativo: ${target.avatar} ${target.name}`, 'ok', 2000);
     if (A().state.route === 'home') renderHome($('#view'));
@@ -376,7 +383,7 @@
           if (cur) cur.pin = root.querySelector('#profPin').value.trim();
           profs.pinAdult = root.querySelector('#profAdultPin').value.trim();
           if (!profs.pinAdult && A().db.settings.adultUnlocked) A().db.settings.adultUnlocked = false;
-          A().save(); close(); A().toast('PINs salvos', 'ok');
+          (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save()); close(); A().toast('PINs salvos', 'ok');
         };
       },
     });
@@ -384,13 +391,14 @@
 
   // ---------- Modo TV ----------
   function applyTvMode() {
-    const on = !!ensureProfiles() && !!A().db.settings.tvMode;
+    const liteTvM = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
+    const on = !liteTvM && !!ensureProfiles() && !!A().db.settings.tvMode;
     document.body.classList.toggle('tv-mode', on);
     const b = $('#tvModeBtn'); if (b) { b.classList.toggle('on', on); b.title = on ? 'Sair do Modo TV' : 'Modo TV (interface para 10 pés)'; }
   }
   function toggleTvMode() {
     A().db.settings.tvMode = !A().db.settings.tvMode;
-    A().save(); applyTvMode();
+    (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save()); applyTvMode();
     A().toast(A().db.settings.tvMode ? 'Modo TV ativado — use as setas e Enter' : 'Modo TV desativado', 'ok', 2000);
     updateTvBadge();
   }

@@ -42,7 +42,7 @@
     return lite;
   }
   function setLite(v) {
-    try { A().db.settings.liteMode = v; A().save(); } catch (_) {}
+    try { A().db.settings.liteMode = v; (A().saveSettingsOnly ? A().saveSettingsOnly() : A().save()); } catch (_) {}
     apply();
     return isLite();
   }

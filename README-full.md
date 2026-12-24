@@ -282,6 +282,14 @@ Em **Configurações → Assistente IA**: o usuário cola **sua própria chave**
 - **Nome/descrição de playlist:** gera sugestões e permite aplicar.
 - Erros de chave/modelo/rede aparecem com mensagem clara (HTTP + detalhe da API).
 
+## 🗑️ Apagar listas e "Apagar tudo" (senha 1234)
+
+- **Senha para apagar: `1234`** (padrão; configurável em **Servidor → 🔒 Senha p/ apagar**). É diferente do **código de administrador de publicação** (`IPTV-CDC32-ADMIN-9F3K7Q`). As regras do Firestore e do Realtime Database aceitam `adminCode` igual ao código admin **ou** `1234`, permitindo que a exclusão funcione pelo app sem expor o código admin.
+- **Apagar uma lista** (aba **Servidor** → *Apagar do servidor*): confirma, pede a senha, apaga do **Firestore** (doc, todas as partes, índice) e do **RTDB** (listmeta, listparts, índice), remove os canais/fonte do estado local, e **verifica por leitura** que a lista sumiu dos dois bancos. Se algo falhar, mostra erro claro — nunca finge sucesso. Senha errada não apaga nada.
+- **Apagar tudo (app e servidor)** (aba Servidor e Configurações → Nuvem): pede confirmação + senha, apaga todas as listas e o catálogo compartilhado nos dois bancos, zera canais/fontes/playlists locais e grava o marcador `/shared/state = { empty: true }`.
+- **Boot vazio:** quando o servidor está marcado como vazio, o app inicia **sem canais** (não reimporta o catálogo embutido nem dados antigos) para qualquer visitante. O catálogo embutido (843 canais) só volta pelo botão **Restaurar catálogo inicial** (Configurações) ou **Carregar catálogo embutido** (Player). Publicar um catálogo em Configurações → Nuvem limpa o marcador de vazio.
+- **Causa do bug "apagou mas voltou":** a exclusão anterior engolia erros (Firestore sem cota/regra negada, RTDB com falha) e retornava sucesso; o índice continuava com a lista e o boot reaplicava o catálogo/lista do servidor e o seed local. Agora a exclusão é verificada nos dois bancos, o índice é reescrito sem a lista e o estado vazio é persistido (local + marcador remoto).
+
 ## 🗄️ Biblioteca de listas no servidor (Firestore)
 
 Todas as listas importadas pelo administrador podem ficar salvas no servidor, **inclusive as que não funcionam**, até que o administrador as apague — apagar no painel remove do servidor de verdade (documento, partes e índice).

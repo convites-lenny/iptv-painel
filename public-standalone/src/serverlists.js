@@ -15,6 +15,28 @@
   const PARTS = 'list_parts';
   const MAX_PARTS = 300;
   const SRV_APPLIED_KEY = 'iptv-panel-srv-applied-v1';
+  const DELETE_PASS_DEFAULT = '1234';
+  function deletePassword() { try { const v = A().db.settings.deletePassword; return (v === undefined || v === null || v === '') ? DELETE_PASS_DEFAULT : String(v); } catch (_) { return DELETE_PASS_DEFAULT; } }
+  function setDeletePassword(v) { try { A().db.settings.deletePassword = String(v || '').trim() || DELETE_PASS_DEFAULT; if (A().saveSettingsOnly) A().saveSettingsOnly(); else A().save(); } catch (_) {} }
+  function askDeletePassword(title) {
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (v) => { if (!done) { done = true; resolve(v); } };
+      A().openModal({
+        title: title || 'Senha para apagar',
+        body: `<div class="small muted mb-12">Digite a senha de exclusão para apagar (padrão <strong>1234</strong>). A senha errada não apaga nada.</div><input class="input" type="password" inputmode="numeric" id="delPassInput" placeholder="Senha para apagar" autocomplete="off">`,
+        footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-danger" data-ok>Apagar</button>`,
+        onMount(root, close) {
+          const inp = root.querySelector('#delPassInput'); setTimeout(() => inp.focus(), 40);
+          const ok = () => { const v = inp.value.trim(); fin(v); close(); };
+          root.querySelector('[data-cancel]').onclick = () => { fin(null); close(); };
+          root.querySelector('[data-ok]').onclick = ok;
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+        },
+        onClose() { fin(null); },
+      });
+    });
+  }
   function appliedMap() { try { return JSON.parse(localStorage.getItem(SRV_APPLIED_KEY) || '{}') || {}; } catch (_) { return {}; } }
   function setApplied(id, sig) { try { const m = appliedMap(); if (sig) m[id] = sig; else delete m[id]; localStorage.setItem(SRV_APPLIED_KEY, JSON.stringify(m)); } catch (_) {} }
   function listSig(meta) { return `${meta.updatedAt || ''}|${meta.parts || 1}|${meta.channelCount || 0}`; }
@@ -199,48 +221,118 @@
     return meta;
   }
 
-  async function deleteListFromServer(id, codeArg) {
-    const code = codeArg || C().adminCode();
-    if (!code) { const e = new Error('Informe o código de administrador para apagar.'); e.code = 'NOCODE'; throw e; }
-    let fsErr = null, rtdbOk = false;
-    // Firestore (melhor esforço)
-    if (!C()._fsBlocked()) try {
+  async function deleteListFromServer(id, deletePass) {
+    const pass = String(deletePass === undefined ? '' : deletePass).trim();
+    if (pass !== deletePassword()) { const e = new Error('Senha de exclusão incorreta. Nada foi apagado.'); e.code = 'BADPASS'; throw e; }
+    const code = pass; // regras aceitam 1234 (ou o código admin) como adminCode
+    const errors = [];
+    // --- Firestore ---
+    try {
       const meta = await getDoc(LISTS, id).catch(() => null);
       const parts = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
-      for (let i = 0; i < parts; i++) { try { await C()._deleteDoc(`${id}_part_${i}`, code, PARTS); } catch (e) { if (e.code === 'DENIED') throw e; } }
-      try { await C()._deleteDoc(id, code, LISTS); } catch (e) { if (e.code === 'DENIED') throw e; fsErr = e; }
+      for (let i = 0; i < parts; i++) {
+        try { await C()._deleteDoc(`${id}_part_${i}`, code, PARTS); } catch (e) { if (e.code === 'DENIED') errors.push('Firestore parte ' + i + ': ' + e.message); }
+      }
+      try { await C()._deleteDoc(id, code, LISTS); } catch (e) { if (e.code === 'DENIED') errors.push('Firestore lista: ' + e.message); }
       const idx = await listServerLists();
-      await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code);
-    } catch (e) { fsErr = e; }
-    // RTDB
+      if (idx.some((l) => l && l.id === id)) {
+        try { await writeIndex(idx.filter((l) => l && l.id !== id && !l.adminCode), code); } catch (e) { errors.push('Firestore índice: ' + (e.message || e)); }
+      }
+    } catch (e) { errors.push('Firestore: ' + (e.message || e)); }
+    // --- RTDB ---
     try {
       const metaR = await C()._rtdbGet(`listmeta_${id}`).catch(() => null);
       const partsR = metaR ? Math.max(0, Number(metaR.parts) || 0) : 0;
       for (let i = 0; i < partsR; i++) { try { await C()._rtdbDelete(`listpart_${id}_${i}`); } catch (_) {} }
-      if (metaR) await C()._rtdbDelete(`listmeta_${id}`);
+      if (metaR) { try { await C()._rtdbDelete(`listmeta_${id}`); } catch (_) {} }
       const idxR = await listServerLists();
-      await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode), code);
-      rtdbOk = true;
-    } catch (e) { /* RTDB é melhor esforço; Firestore já removido */ }
-    setApplied(id, '');
-    // se for o catálogo compartilhado, remove também shared/meta e partes antigas
+      if (idxR.some((l) => l && l.id === id)) { try { await writeIndexRtdb(idxR.filter((l) => l && l.id !== id && !l.adminCode), code); } catch (_) {} }
+    } catch (e) { errors.push('RTDB: ' + (e.message || e)); }
+    // --- catálogo compartilhado: remove shared/meta, shared/library e partes ---
     if (id === 'shared-catalog') {
       try {
         const sm = await getDoc('shared', 'meta').catch(() => null);
         const sp = sm ? (Number(sm.parts) || 0) : 0;
-        for (let i = 0; i < sp; i++) { try { await deleteDoc('shared', `catalog_part_${i}`, code); } catch (_) {} }
-        try { await deleteDoc('shared', 'meta', code); } catch (_) {}
-        try { await deleteDoc('shared', 'library', code); } catch (_) {}
+        for (let i = 0; i < sp; i++) { try { await C()._deleteDoc(`catalog_part_${i}`, code, 'shared'); } catch (_) {} }
+        try { await C()._deleteDoc('meta', code, 'shared'); } catch (_) {}
+        try { await C()._deleteDoc('library', code, 'shared'); } catch (_) {}
       } catch (_) {}
       try {
         const rm = await C()._rtdbGet('catalog_meta').catch(() => null);
         const rp = rm ? (Number(rm.parts) || 0) : 0;
         for (let i = 0; i < rp; i++) { try { await C()._rtdbDelete(`catalog_part_${i}`); } catch (_) {} }
-        if (rm) await C()._rtdbDelete('catalog_meta');
+        if (rm) { try { await C()._rtdbDelete('catalog_meta'); } catch (_) {} }
       } catch (_) {}
     }
+    // --- VERIFICAÇÃO REAL (leitura após apagar) ---
+    const stillLists = await listServerLists();
+    if (stillLists.some((l) => l && l.id === id)) {
+      // segunda tentativa: reescreve os índices sem a lista e verifica de novo
+      try { const cur = await listServerLists(); await writeIndex(cur.filter((l) => l && l.id !== id && !l.adminCode), code); } catch (e) { errors.push('retry fs: ' + (e.message || e)); }
+      try { const cur = await listServerLists(); await writeIndexRtdb(cur.filter((l) => l && l.id !== id && !l.adminCode), code); } catch (e) { errors.push('retry rtdb: ' + (e.message || e)); }
+      const again = await listServerLists();
+      if (again.some((l) => l && l.id === id)) throw new Error('A lista ainda aparece no índice do servidor após a exclusão. ' + (errors[0] || ''));
+    }
+    let stillDoc = null;
+    try { stillDoc = await getDoc(LISTS, id); } catch (_) { stillDoc = null; }
+    if (stillDoc) throw new Error('O documento da lista ainda existe no Firestore após a exclusão. ' + (errors[0] || ''));
+    const stillR = await C()._rtdbGet(`listmeta_${id}`).catch(() => null);
+    if (stillR) throw new Error('A lista ainda existe no Realtime Database após a exclusão. ' + (errors[0] || ''));
+    setApplied(id, '');
     S.loaded = false;
     return true;
+  }
+
+  // Apaga TUDO: listas/catálogo no Firestore e no RTDB + estado local, e marca o servidor como vazio
+  async function deleteAllData(deletePass) {
+    const pass = String(deletePass === undefined ? '' : deletePass).trim();
+    if (pass !== deletePassword()) { const e = new Error('Senha de exclusão incorreta. Nada foi apagado.'); e.code = 'BADPASS'; throw e; }
+    const code = pass;
+    const errors = [];
+    const lists = await listServerLists().catch(() => []);
+    for (const l of lists) { try { await deleteListFromServer(l.id, pass); } catch (e) { errors.push((l.name || l.id) + ': ' + (e.message || e)); } }
+    // Firestore shared/*
+    try {
+      const sm = await getDoc('shared', 'meta').catch(() => null);
+      const sp = sm ? (Number(sm.parts) || 0) : 0;
+      for (let i = 0; i < sp; i++) { try { await C()._deleteDoc(`catalog_part_${i}`, code, 'shared'); } catch (_) {} }
+      try { await C()._deleteDoc('meta', code, 'shared'); } catch (_) {}
+      try { await C()._deleteDoc('library', code, 'shared'); } catch (_) {}
+    } catch (e) { errors.push('Firestore shared: ' + (e.message || e)); }
+    // RTDB shared/*
+    try {
+      const rm = await C()._rtdbGet('catalog_meta').catch(() => null);
+      const rp = rm ? (Number(rm.parts) || 0) : 0;
+      for (let i = 0; i < rp; i++) { try { await C()._rtdbDelete(`catalog_part_${i}`); } catch (_) {} }
+      if (rm) { try { await C()._rtdbDelete('catalog_meta'); } catch (_) {} }
+      for (const key of ['library', 'listmeta_shared-catalog']) { try { await C()._rtdbGet(key).then((v) => { if (v) return C()._rtdbDelete(key); }); } catch (_) {} }
+      const meta = await C()._rtdbGet('listmeta_shared-catalog').catch(() => null);
+      const np = meta ? Math.max(0, Number(meta.parts) || 0) : 0;
+      for (let i = 0; i < np; i++) { try { await C()._rtdbDelete(`listpart_shared-catalog_${i}`); } catch (_) {} }
+      try { await C()._rtdbWrite('state', { empty: true, updatedAt: new Date().toISOString() }, code); } catch (e) { errors.push('RTDB state: ' + (e.message || e)); }
+    } catch (e) { errors.push('RTDB shared: ' + (e.message || e)); }
+    // Estado local: remove canais, fontes e playlists
+    try {
+      const A1 = A();
+      A1.db.channels = [];
+      A1.db.sources = [];
+      A1.db.playlists = [];
+      A1.db.settings.catalogCleared = true;
+      A1.db.settings.keepLocalCatalog = false;
+      A1.db.settings.lastHealthCheck = null;
+      A1.saveNow();
+      A1.refreshBadges();
+    } catch (e) { errors.push('local: ' + (e.message || e)); }
+    // Verificação final
+    const remaining = await listServerLists().catch(() => []);
+    let metaLeft = null;
+    try { metaLeft = await getDoc('shared', 'meta'); } catch (_) {}
+    const rtdbMeta = await C()._rtdbGet('catalog_meta').catch(() => null);
+    if (remaining.length || metaLeft || rtdbMeta) {
+      throw new Error('Ainda restam dados no servidor após apagar: ' + (remaining.map((l) => l.name || l.id).join(', ') || (metaLeft ? 'shared/meta ' : '') + (rtdbMeta ? 'catalog_meta' : '')).trim() + (errors.length ? ' · ' + errors[0] : ''));
+    }
+    S.loaded = true; S.lists = [];
+    return { ok: true, deleted: lists.length, errors };
   }
 
   async function renameListOnServer(id, newName, codeArg) {
@@ -358,7 +450,8 @@
             </div>
             <div class="row">
               <button class="btn btn-sm" id="srvRefreshBtn">↻ Atualizar lista</button>
-              <button class="btn btn-sm ${hasCode ? '' : 'btn-primary'}" id="srvCodeBtn">${hasCode ? '🔑 Código admin salvo' : '🔑 Informar código admin'}</button>
+              <button class="btn btn-sm" id="srvPassBtn" title="Senha usada para apagar listas (padrão 1234)">🔒 Senha p/ apagar: ${esc(deletePassword())}</button>
+              <button class="btn btn-sm btn-danger" id="srvWipeAllBtn" title="Apaga todas as listas/canais do app e dos servidores">🗑 Apagar tudo (app e servidor)</button>
             </div>
           </div>
           <div class="row mt-12">
@@ -373,7 +466,8 @@
         <div id="srvList" class="grid grid-2"><div class="card"><div class="skel" style="height:110px"></div></div><div class="card"><div class="skel" style="height:110px"></div></div></div>
       </div>`;
     $('#srvRefreshBtn').onclick = async () => { S.loaded = false; await refreshServerLists(); };
-    $('#srvCodeBtn').onclick = () => openAdminCodeModal();
+    { const pb = $('#srvPassBtn'); if (pb) pb.onclick = () => openDeletePassModal(); }
+    { const wb = $('#srvWipeAllBtn'); if (wb) wb.onclick = () => wipeAllUI(); }
     $('#srvCheckAll').onclick = async () => {
       const lists = S.lists;
       if (!lists.length) return;
@@ -415,6 +509,30 @@
       clearTimeout(t);
       return 'unknown';
     } catch (_) { return 'offline'; }
+  }
+
+  function openDeletePassModal() {
+    A().openModal({
+      title: 'Senha para apagar',
+      body: `<div class="field"><label>Senha de exclusão (padrão 1234)</label><input class="input" type="text" inputmode="numeric" id="delPassSet" value="${esc(deletePassword())}" autocomplete="off"></div><div class="small muted mt-8">Usada para apagar listas e "Apagar tudo". É diferente do código de administrador de publicação.</div>`,
+      footer: `<button class="btn" data-cancel>Cancelar</button><button class="btn btn-primary" data-ok>Salvar senha</button>`,
+      onMount(root, close) {
+        root.querySelector('[data-cancel]').onclick = close;
+        root.querySelector('[data-ok]').onclick = () => { const v = root.querySelector('#delPassSet').value.trim(); if (!v) { A().toast('Informe uma senha', 'err'); return; } setDeletePassword(v); close(); A().toast('Senha para apagar atualizada', 'ok'); if (A().state.route === 'servidor') renderServerView($('#view')); };
+      },
+    });
+  }
+  async function wipeAllUI() {
+    if (!await A().confirmDialog('Apagar TUDO: todas as listas e canais do app e dos servidores (Firestore + Realtime Database)? Não é possível desfazer.', { confirmText: 'Apagar tudo' })) return;
+    const pw = await askDeletePassword('Apagar tudo (app e servidor)');
+    if (pw === null) return;
+    try {
+      const r = await deleteAllData(pw);
+      A().toast(`Tudo apagado: ${r.deleted} lista(s) removida(s) do app e dos servidores.`, 'ok', 6000);
+      try { if (window.IPTVHome && window.IPTVHome.visibleChannels) window.IPTVHome.visibleChannels(); } catch (_) {}
+      A().refreshBadges();
+      if (A().state.route === 'servidor') renderServerView($('#view')); else if (A().state.route === 'canais') A().navigate('canais'); else if (A().state.route === 'home' && window.IPTVHome) window.IPTVHome.render($('#view'));
+    } catch (e) { A().toast('Falha ao apagar: ' + (e.message || e), 'err', 9000); }
   }
 
   async function refreshServerLists() {
@@ -484,19 +602,19 @@
       });
       box.querySelectorAll('[data-srv-del]').forEach((b) => b.onclick = async () => {
         const l = S.lists.find((x) => x.id === b.dataset.srvDel);
-        if (!await A().confirmDialog(`Apagar a lista "${l.name}" do servidor? Isso remove a lista e todas as ${l.parts || 1} parte(s) do Firestore para todos os visitantes. Não é possível desfazer.`, { confirmText: 'Apagar do servidor' })) return;
-        const code = C().adminCode() || await askCode();
-        if (!code) return;
+        if (!l) return;
+        if (!await A().confirmDialog(`Apagar a lista "${l.name}" do servidor (Firestore e Realtime Database)? Isso remove a lista e todas as ${l.parts || 1} parte(s) para todos os visitantes. Não é possível desfazer.`, { confirmText: 'Continuar' })) return;
+        const pw = await askDeletePassword('Apagar lista "' + l.name + '"');
+        if (pw === null) return;
         try {
-          await deleteListFromServer(l.id, code);
-          // remove também os canais locais dessa lista
+          await deleteListFromServer(l.id, pw);
           const sid = l.id === 'shared-catalog' ? 'cloud-shared' : 'srv_' + l.id;
           A().db.channels = A().db.channels.filter((c) => c.sourceId !== sid);
           A().db.sources = A().db.sources.filter((s) => s.id !== sid);
-          A().recalcSourceCounts(); A().save(); A().refreshBadges();
-          A().toast(`Lista "${l.name}" apagada do servidor`, 'ok', 4000);
+          A().recalcSourceCounts(); A().saveNow(); A().refreshBadges();
+          A().toast(`Lista "${l.name}" apagada de verdade (app + servidores)`, 'ok', 4500);
           await refreshServerLists();
-        } catch (e) { A().toast('Falha ao apagar: ' + (e.message || e), 'err', 5000); }
+        } catch (e) { A().toast('Não foi possível apagar: ' + (e.message || e), 'err', 8000); }
       });
     } catch (e) {
       box.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="notice">Não foi possível ler as listas do servidor: ${esc(e.message || e)}</div></div>`;
@@ -580,7 +698,7 @@
   }
 
   window.IPTVServer = {
-    listServerLists, fetchListData, saveListToServer, deleteListFromServer, renameListOnServer, applyServerList, loadPublicLists,
+    listServerLists, fetchListData, saveListToServer, deleteListFromServer, deleteAllData, deletePassword, setDeletePassword, askDeletePassword, wipeAllUI, openDeletePassModal, renameListOnServer, applyServerList, loadPublicLists,
     renderServerView, refreshServerLists, autoSaveSource, statusFromChannels, askCode, _state: S, _appliedMap: appliedMap, _listSig: listSig,
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

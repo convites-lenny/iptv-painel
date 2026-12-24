@@ -45,19 +45,17 @@
   function normText(v) {
     return String(v === undefined || v === null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
+  let _qCache = new WeakMap();
   function searchKey(c) {
-    if (c._q === undefined) {
-      const val = normText((c.name || '') + ' ' + (c.group || '') + ' ' + (c.source || '') + ' ' + (c.url || ''));
-      try { Object.defineProperty(c, '_q', { value: val, writable: true, enumerable: false, configurable: true }); } catch (_) { return val; }
-    }
-    return c._q;
+    let v = _qCache.get(c);
+    if (v === undefined) { v = normText((c.name || '') + ' ' + (c.group || '') + ' ' + (c.source || '') + ' ' + (c.url || '')); _qCache.set(c, v); }
+    return v;
   }
+  let _nCache = new WeakMap();
   function nameKey(c) {
-    if (c._n === undefined) {
-      const val = normText(c.name || '');
-      try { Object.defineProperty(c, '_n', { value: val, writable: true, enumerable: false, configurable: true }); } catch (_) { return val; }
-    }
-    return c._n;
+    let v = _nCache.get(c);
+    if (v === undefined) { v = normText(c.name || ''); _nCache.set(c, v); }
+    return v;
   }
 
   // ---------- Toasts ----------
@@ -226,7 +224,7 @@
   }
 
   function defaultSettings() {
-    return { liteMode: null, concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
+    return { liteMode: null, catalogCleared: false, deletePassword: '1234', concurrency: 6, timeoutMs: 6000, pageSize: 60, lastHealthCheck: null, player: { lastChannelId: '', volume: 1, muted: false, rate: 1, showAdult: false, activeView: null, positions: {}, openGroups: [], closedGroups: [] } };
   }
 
   const ADULT_TXT_RE = /(?:^|[^a-z])(xxx|adulto|adult|porn|porno|porn[oô]|18\+|\+18|sexo|sexual|sex|nude|nudes|er[oó]tic|erotica|playboy|onlyfans|hentai|orgia|putaria|prostitut|acompanhante|swinger|fetish|brasileirinhas|hot ?\d|sexy|sensual|strip|camgirl|livecam)(?:[^a-z]|$)/i;
@@ -242,11 +240,17 @@
     if (/\(\d{4}\)/.test(name)) return 'movie';
     return ch.type || 'live';
   }
+  let _adCache = new WeakMap();
+  function clearChannelCaches(c) {
+    if (c) { _adCache.delete(c); _qCache.delete(c); _nCache.delete(c); return; }
+    _adCache = new WeakMap(); _qCache = new WeakMap(); _nCache = new WeakMap();
+    try { if (window.IPTVEpg && window.IPTVEpg.taxonomy && window.IPTVEpg.taxonomy.clearCache) window.IPTVEpg.taxonomy.clearCache(); } catch (_) {}
+  }
   function isAdultChannel(ch) {
     if (!ch) return false;
-    if (ch._ad !== undefined) return ch._ad;
+    const c = _adCache.get(ch); if (c !== undefined) return c;
     const v = ch.type === 'adult' || ADULT_TXT_RE.test(String(ch.groupOriginal !== undefined ? ch.groupOriginal : ch.group || '') + ' ' + String(ch.name || '') + ' ' + String(ch.url || ''));
-    try { Object.defineProperty(ch, '_ad', { value: v, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    _adCache.set(ch, v);
     return v;
   }
   function adultUnlockedNow() { return !!(db && db.settings && db.settings.adultUnlocked); }
@@ -260,6 +264,7 @@
     return n;
   }
   function reclassifyChannels() {
+    clearChannelCaches();
     const n = normalizeChannelTypes(db.channels, true);
     save(); return n;
   }
@@ -308,7 +313,7 @@
     const lite = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
     const raw = db.channels;
     const mapped = new Array(raw.length);
-    const CH = lite ? 4000 : 12000;
+    const CH = lite ? 2000 : 8000;
     for (let i = 0; i < raw.length; i += CH) {
       const end = Math.min(raw.length, i + CH);
       for (let j = i; j < end; j++) {
@@ -339,8 +344,10 @@
     }
     if (loaded && Array.isArray(loaded.channels) && Array.isArray(loaded.sources)) {
       await hydrateDb(loaded);
+      try { const st = await idbGet('settings'); if (st && typeof st === 'object') db.settings = Object.assign(db.settings, st); } catch (_) {}
     } else {
       db = seedDb();
+      db._freshSeed = true;
       try {
         const sraw = localStorage.getItem(SETTINGS_KEY);
         if (sraw) db.settings = Object.assign(db.settings, JSON.parse(sraw));
@@ -408,7 +415,7 @@
       try {
         if (snapshot.channels.length > 6000) {
           // grava em blocos de 8000 canais (leitura/escrita sem long task no celular)
-          const CH = 8000;
+          const CH = 3000;
           const total = Math.ceil(snapshot.channels.length / CH);
           for (let i = 0; i < total; i++) {
             await idbSet('db_ch_' + i, snapshot.channels.slice(i * CH, (i + 1) * CH));
@@ -446,6 +453,12 @@
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(snapshot.settings || {})); } catch (_) {}
     })();
     return savePromise;
+  }
+  function saveSettingsOnly() {
+    if (!db) return;
+    clearTimeout(saveTimer); saveTimer = null;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(db.settings || {})); } catch (_) {}
+    try { idbSet('settings', db.settings || {}).catch(() => {}); } catch (_) {}
   }
   function save() {
     dbVer++;
@@ -931,6 +944,8 @@
     const key = [dbVer, f.search, f.group, f.type, f.sourceId, f.status, f.favoritesOnly ? 1 : 0, f.sort, f.cat || ''].join('|');
     if (chFilterCache.key === key && chFilterCache.list) return chFilterCache.list;
     const q = normText(f.search.trim());
+    const qlow = String(f.search || '').trim().toLowerCase();
+    const liteQ = !!(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite());
     const hasQ = q.length > 0;
     const hasGroup = !!f.group, hasType = !!f.type, hasSource = !!f.sourceId, hasStatus = !!f.status, favOnly = !!f.favoritesOnly;
     const hasCat = !!f.cat; const tax = window.IPTVEpg && window.IPTVEpg.taxonomy;
@@ -948,7 +963,12 @@
         if (status === 'blocked') { if (!c.blocked) continue; }
         else if (c.blocked || c.status !== status) continue;
       }
-      if (hasQ && !searchKey(c).includes(q)) continue;
+      if (hasQ) {
+        if (liteQ) {
+          const nm = String(c.name || '').toLowerCase();
+          if (!nm.includes(qlow) && !String(c.group || '').toLowerCase().includes(qlow)) continue;
+        } else if (!searchKey(c).includes(q)) continue;
+      }
       list.push(c);
     }
     if (f.sort === 'group') {
@@ -958,7 +978,10 @@
     }
     else if (f.sort === 'status') list.sort((a, b) => { const as = String(a.status), bs = String(b.status); if (as !== bs) return as < bs ? -1 : 1; return nameKey(a) < nameKey(b) ? -1 : nameKey(a) > nameKey(b) ? 1 : 0; });
     else if (f.sort === 'recent') list.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
-    else list.sort((a, b) => { const an = nameKey(a), bn = nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
+    else if (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) {
+      // No modo leve, listas grandes ficam na ordem de importação (evita ordenar 75k no celular)
+      if (list.length <= 5000) list.sort((a, b) => { const an = String(a.name || '').toLowerCase(), bn = String(b.name || '').toLowerCase(); return an < bn ? -1 : an > bn ? 1 : 0; });
+    } else list.sort((a, b) => { const an = nameKey(a), bn = nameKey(b); return an < bn ? -1 : an > bn ? 1 : 0; });
     chFilterCache = { key, list };
     return list;
   }
@@ -973,7 +996,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input class="input" id="chSearch" placeholder="Buscar por nome, grupo ou URL..." value="${esc(f.search)}" autocomplete="off">
           </div>
-          <select class="select" id="chGroup"><option value="">Todos os grupos</option>${groups.map((g) => `<option value="${esc(g.name)}" ${f.group === g.name ? 'selected' : ''}>${esc(g.name)} (${g.count})</option>`).join('')}</select>
+          <select class="select" id="chGroup"><option value="">Todos os grupos</option>${(window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite() ? groups.slice(0, 150) : groups).map((g) => `<option value="${esc(g.name)}" ${f.group === g.name ? 'selected' : ''}>${esc(g.name)} (${g.count})</option>`).join('')}</select>
           <select class="select" id="chType">
             <option value="">Todos os tipos</option>
             ${['live', 'movie', 'series', 'adult'].map((k) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${KIND_LABEL[k]}</option>`).join('')}
@@ -1024,7 +1047,10 @@
       else items.forEach((it) => f.selected.delete(it.id));
       renderChannelsTable();
     };
-    renderChannelsTable();
+    if (window.IPTVLite && window.IPTVLite.isLite && window.IPTVLite.isLite()) {
+      const tb0 = $('#chTbody'); if (tb0) tb0.innerHTML = '<tr><td colspan="7"><div class="empty small">Carregando canais...</div></td></tr>';
+      setTimeout(() => { try { renderChannelsTable(); } catch (_) {} }, 0);
+    } else renderChannelsTable();
   }
 
   function renderChannelsTable() {
@@ -2328,7 +2354,7 @@
     };
     $('#restoreCatalogBtn').onclick = async () => {
       if (!await confirmDialog('Restaurar o catálogo inicial? Os canais, fontes e playlists atuais serão substituídos pelos dados embutidos no arquivo.', { confirmText: 'Restaurar catálogo' })) return;
-      db = seedDb(); dbVer++;
+      db = seedDb(); dbVer++; db.settings.catalogCleared = false; db.settings.keepLocalCatalog = true;
       saveNow(); state.channels.selected.clear();
       refreshBadges();
       toast('Catálogo inicial restaurado', 'ok');
@@ -2355,6 +2381,19 @@
       try { if (window.IPTVLite && window.IPTVLite.showFatal) window.IPTVLite.showFatal('Não foi possível carregar seus dados locais', e); } catch (_) {}
     }
     try { if (window.IPTVLite && window.IPTVLite.apply) window.IPTVLite.apply(); } catch (_) {}
+    try {
+      const wasFresh = !!db._freshSeed;
+      if (!db.settings.catalogCleared && !db.settings.keepLocalCatalog && window.IPTVCloud && window.IPTVCloud._rtdbGet) {
+        const st = await window.IPTVCloud._rtdbGet('state', 1800).catch(() => null);
+        if (st && st.empty === true) {
+          db.channels = []; db.sources = []; db.playlists = [];
+          db.settings.catalogCleared = true;
+          delete db._freshSeed;
+          await saveNow();
+        }
+      }
+      try { delete db._freshSeed; } catch (_) {}
+    } catch (_) {}
     const view = $('#view');
     state.view = view;
     refreshBadges();
@@ -2382,10 +2421,10 @@
     buildM3UParts, buildTXTParts, addItemsAsSource, parseContent: P.parseContent, detectKind: P.detectKind, toSVG: QR.toSVG,
     startCheck, openPlayer, openPlaylistDetail, openChannelModal, seedDb, fromSeedChannel,
     importBlobSmart, openImportProgress, flushSave, loadDbAsync,
-    openIdb, idbGet, idbSet, idbDel, defaultSettings, hydrateDb,
+    openIdb, idbGet, idbSet, idbDel, defaultSettings, hydrateDb, saveSettingsOnly,
     // helpers usados pelo módulo Player
     esc, fmtNum, fmtDate, timeAgo, toast, save, saveNow, addItemsAsSource, recalcSourceCounts,
-    classifyChannelType, isAdultChannel, normalizeChannelTypes, reclassifyChannels, adultUnlockedNow,
+    classifyChannelType, isAdultChannel, normalizeChannelTypes, reclassifyChannels, adultUnlockedNow, clearChannelCaches,
     refreshBadges, navigate, ensureHls, isHlsUrl, isDirectMedia, isEmbedUrl, toEmbedUrl, copyText,
     confirmDialog, openModal, findAlternatives, getChannel, downloadBlob, downloadBlobObj, logoHtml, statusBadge,
     groupsList, uid, escAttr, sourceTypeBadge, slug, normText, searchKey, nameKey,

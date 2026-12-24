@@ -67,10 +67,12 @@
     const label = sub && (cat === 'Filmes' || cat === 'Séries') ? `${cat} · ${sub}` : (cat === 'Variedades' && sub && norm(sub) !== norm(cat) ? `Variedades · ${sub}` : cat);
     return { cat, sub, label };
   }
+  let _catCache = new WeakMap();
+  function clearCatCache(c) { if (c) _catCache.delete(c); else _catCache = new WeakMap(); }
   function catOf(ch) {
-    if (ch && ch._cat) return ch._cat;
-    const r = canonicalFor(ch ? ch.group : '');
-    try { Object.defineProperty(ch, '_cat', { value: r, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    if (!ch) return canonicalFor('');
+    let r = _catCache.get(ch);
+    if (!r) { r = canonicalFor(ch.group); _catCache.set(ch, r); }
     return r;
   }
   function categoryCounts(channels) {
@@ -103,7 +105,7 @@
         if (c.group !== label) {
           if (c.groupOriginal === undefined) c.groupOriginal = c.group;
           c.group = label;
-          c._cat = undefined; c._q = undefined;
+          if (window.IPTVApp && window.IPTVApp.clearChannelCaches) window.IPTVApp.clearChannelCaches(c); else c._q = undefined;
           n++;
         }
       }
@@ -117,7 +119,7 @@
     let n = 0;
     for (let i = 0; i < channels.length; i++) {
       const c = channels[i];
-      if (c.groupOriginal !== undefined) { c.group = c.groupOriginal; c.groupOriginal = undefined; c._cat = undefined; c._q = undefined; n++; }
+      if (c.groupOriginal !== undefined) { c.group = c.groupOriginal; c.groupOriginal = undefined; if (window.IPTVApp && window.IPTVApp.clearChannelCaches) window.IPTVApp.clearChannelCaches(c); else c._q = undefined; n++; }
       if (i % 5000 === 0 && onProgress) { onProgress({ done: i, total: channels.length }); await new Promise((r) => setTimeout(r, 0)); }
     }
     A().save();
@@ -157,16 +159,17 @@
     if (m) return parseInt(m[1], 10);
     return null;
   }
+  const _metaCache = new WeakMap();
   function metaFor(ch) {
     if (!ch) return {};
-    if (ch._meta) return ch._meta;
+    const cached = _metaCache.get(ch); if (cached) return cached;
     const quality = inferQuality(ch);
     const country = inferCountry(ch);
     const year = inferYear(ch);
     const duration = inferDuration(ch);
     const cat = catOf(ch);
     const m = { quality, country, year, duration, cat: cat.cat, sub: cat.sub, label: cat.label, genre: cat.cat === 'Filmes' || cat.cat === 'Séries' ? cat.sub : (cat.cat === 'Esportes' ? 'Esportes' : cat.cat === 'Notícias' ? 'Notícias' : null) };
-    try { Object.defineProperty(ch, '_meta', { value: m, writable: true, enumerable: false, configurable: true }); } catch (_) {}
+    _metaCache.set(ch, m);
     return m;
   }
   function metaBadgesHtml(ch) {
@@ -750,7 +753,7 @@
   window.IPTVEpg = {
     parseXmltv, parseXmltvDate, parseXtreamDate, decodeXmlBytes, isGzipBytes, exampleXmltv, importXmltvText, fetchXmltv, importXtreamEpg, loadEpg, epgStatus, progFor, resolveKey,
     updateNowPlayingEpg, openGuide, openEpgImportModal, loadEpgEntries, ensureEpgLoaded: loadEpgEntries, appendToConfig, refreshEpgCard, xtreamStreamId,
-    taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups },
+    taxonomy: { canonicalFor, catOf, categoryCounts, mappingPreview, applyTaxonomy, restoreOriginalGroups, clearCache: clearCatCache },
     meta: { inferQuality, inferCountry, inferYear, inferDuration, metaFor, metaBadgesHtml, COUNTRY },
     _state: E,
   };
